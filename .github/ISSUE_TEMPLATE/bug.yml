@@ -1,0 +1,20 @@
+name: Something doesn't work
+description: A key that does nothing or the wrong thing, a cursor in the wrong place
+body:
+  - type: textarea
+    attributes:
+      label: What you pressed, what happened, what you expected
+      description: And which part of Pi had the keyboard (a conversation, a file, the sidebar, a terminal). A screenshot helps for anything about the cursor.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Where
+      placeholder: Pi Roam 1.11.0, the Mac app (or Chrome on Linux), plugin 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Your settings file
+      description: What of `sudoish.vim.json` matters here, if you have one
+      render: jsonc

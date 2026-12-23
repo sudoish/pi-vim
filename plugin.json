@@ -3,5 +3,5 @@
 	"name": "sudoish.vim",
 	"version": "0.1.0",
 	"title": "Vim keys",
-	"description": "Normal, insert and visual mode for Pi Roam: a text cursor in conversations, a Space leader over every Pi command, pane moves and link hints."
+	"description": "Vim keys for Pi Roam: normal, insert and visual mode, a cursor in conversations and files, panes and sessions by keyboard, link hints, and your own keymap over every command."
 }

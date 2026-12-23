@@ -11,9 +11,13 @@ files, panes and sessions by keyboard, link hints, and a leader key over every c
 pi-roam plugin install git:github.com/sudoish/pi-vim
 ```
 
-Or **Add plugin** on the Plugins page, with this repository's address. Needs Pi Roam 1.10 or newer; tried on 1.10 on macOS.
+Or **Add plugin** on the Plugins page, with this repository's address. It needs Pi Roam 1.10 or newer; every change is
+tested on a real Pi in WebKit (the Mac app's engine) and Chromium.
 
-Then press Cmd+K (Ctrl+K) and pick **Vim settings…**, **Create my settings file**: that turns Vim keys on and gives you a
+Like any Pi plugin it runs with your Pi's rights. It reads one file, `sudoish.vim.json`, writes it only when you ask, and
+sends nothing anywhere.
+
+Then press Cmd+K (Ctrl+K) and pick **Vim settings…**, **Create my settings file…**: that turns Vim keys on and gives you a
 short file to make your own. Without a file, **Turn Vim keys on or off** does it with the plugin's own keys.
 
 ## Your own keys
@@ -49,7 +53,7 @@ updates never touch them. Comments are fine, and saving applies it at once:
 | `defaults` | `false` for none of the plugin's keys (`true`) |
 
 - **Keys** are written as you press them, a space between them: `j`, `G`, `g g`, `C-d` (Ctrl), `A-x` (Alt), `Leader a n`,
-  `Space`, `Enter`, `Esc`, `F5`. Cmd is never read, so Cmd+K always works.
+  `Space`, `Enter`, `Esc`, `F5`. Cmd is never read, and Ctrl+K off a Mac stays Pi's too, so the command menu always opens.
 - **What a key runs** is an action of this plugin (`session.next`) or any command of Pi or a plugin (`pi:` and its id). A
   list runs the first that works where you are, and `pi:pi.layout.tab=2` hands a command a number.
 - **Finding names:** Cmd+K, **Vim settings…**, **Actions and commands you can bind…** lists them all; picking one copies
@@ -78,6 +82,8 @@ Where you type (`insert`, `any`, `overlay`, `terminal`) a key has to begin with 
 
 ## The plugin's own keys
 
+![Everything pressable, labelled](docs/hints.png)
+
 - **Text:** `h j k l w b e 0 ^ $`, `( )` by paragraph, `{ }` by message, `gg G`, `C-d C-u C-f C-b C-e C-y`, counts
   (`5j`), `Enter` opens what is under the cursor, `yy` copies the paragraph.
 - **Visual:** `v`, `V`; `y` copies, `q` or `c` quotes into your message, `o` swaps ends.
@@ -86,12 +92,13 @@ Where you type (`insert`, `any`, `overlay`, `terminal`) a key has to begin with 
   `Leader Leader` the command menu; `?` every key here.
 - **File tree:** `j k h l`, `Enter` or `o` opens. **Menus:** `C-j C-k`, `C-n C-p`.
 - **Terminal:** every key is the shell's; `C-\ C-n` leaves, as in Neovim.
+- **On Windows and Linux** Ctrl is the browser's, so `C-h C-j C-k C-l`, `C-n C-p`, `C-f C-b` and `C-c` are Alt's there:
+  `A-h` to the left, `A-c` stops the agent.
 
 ## What to know
 
 - Vim motions work on what you read, not yet inside the composer or Pi's text editor. There is no `/` search yet.
 - An embedded page (a widget) keeps the keyboard until you click out of it.
-- On Windows and Linux, normal mode takes Ctrl keys a browser uses too (`C-f`, `C-c`); `unmap` what you miss.
 - It listens to keys on the window, which Pi's guide asks plugins not to do (`engine.ts` says why), and finds panes and
   rows by Pi's own markup (`page.ts`), so a Pi release may break a part of it until an update.
 
@@ -100,9 +107,12 @@ Where you type (`insert`, `any`, `overlay`, `terminal`) a key has to begin with 
 ```sh
 npm install --ignore-scripts
 npm run check && npm test
-pi-roam plugin install .   # then Apply after each change
+npx playwright install webkit chromium-headless-shell   # once
+npm run test:browser       # on a throwaway Pi, with a model that needs no account
+pi-roam plugin install .   # into your own Pi; then Apply after each change
 ```
 
-`keymap.ts` holds the plugin's keys and actions, `config.ts` reads a settings file, `cursor.ts` moves in a text.
+`keymap.ts` holds the plugin's keys and actions, `config.ts` reads a settings file, `cursor.ts` moves in a text, and
+`page.ts` is every place the plugin looks for in Pi's pages. Bugs, ideas and your own layout for `examples/` are welcome.
 
 MIT

@@ -193,3 +193,30 @@ export const DEFAULTS: Keymap = {
 		["Leader Leader", "pi:pi.commands.open", "Command menu"],
 	],
 };
+
+/**
+ * Off a Mac Ctrl is what Cmd is on one: Ctrl+K is Pi's command menu, Ctrl+C copies, Ctrl+F finds, Ctrl+N is the browser's.
+ * There these keys are Alt's instead, as in Zellij and many tmux setups.
+ */
+const OFF_MAC: Readonly<Record<string, string>> = {
+	"C-h": "A-h",
+	"C-j": "A-j",
+	"C-k": "A-k",
+	"C-l": "A-l",
+	"C-n": "A-n",
+	"C-p": "A-p",
+	"C-f": "A-f",
+	"C-b": "A-b",
+	"C-c": "A-c",
+};
+
+/** The plugin's keys on this kind of computer. */
+export function defaultsOn(apple: boolean): Keymap {
+	if (apple) return DEFAULTS;
+	return Object.fromEntries(
+		Object.entries(DEFAULTS).map(([when, bindings]) => [
+			when,
+			bindings.map(([keys, ...rest]) => [OFF_MAC[keys] ?? keys, ...rest] as const),
+		]),
+	) as unknown as Keymap;
+}

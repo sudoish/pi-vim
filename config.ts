@@ -2,7 +2,17 @@
 // used is left out and said, in words that name the way out, and the rest applies. No DOM here, so Node tests it and the
 // server reports the same problems the page shows.
 
-import { ACTIONS, type Action, type Binding, DEFAULTS, GROUPS, type Groups, type Keymap, type When } from "./keymap.ts";
+import {
+	ACTIONS,
+	type Action,
+	type Binding,
+	DEFAULTS,
+	defaultsOn,
+	GROUPS,
+	type Groups,
+	type Keymap,
+	type When,
+} from "./keymap.ts";
 
 export type Config = {
 	/** Whether Vim keys are on for who hasn't chosen; `undefined`: the file doesn't say. */
@@ -79,8 +89,8 @@ export function keysOf(written: string, leader: string): Read<string> {
 	return tokens.join(" ") === "" ? { why: "a binding without keys" } : { value: tokens.join(" ") };
 }
 
-/** Reads `raw`, a settings file's content (`undefined`: no file). */
-export function configOf(raw: unknown): Config {
+/** Reads `raw`, a settings file's content (`undefined`: no file), for a Mac (`apple`) or another computer. */
+export function configOf(raw: unknown, apple = true): Config {
 	const problems: string[] = [];
 	const say = (where: string, why: string) => void problems.push(`${where}: ${why}`);
 	const file = objectOf(raw) ?? {};
@@ -133,7 +143,7 @@ export function configOf(raw: unknown): Config {
 	const base = Object.fromEntries(
 		CONTEXTS.map((when) => [
 			when,
-			defaults ? DEFAULTS[when].map(([keys, ...rest]) => [written(keys, leader), ...rest] as const) : [],
+			defaults ? defaultsOn(apple)[when].map(([keys, ...rest]) => [written(keys, leader), ...rest] as const) : [],
 		]),
 	) as Record<When, Binding[]>;
 	unmap(file.unmap, leader, base, say);
@@ -225,7 +235,10 @@ function unmap(raw: unknown, leader: string, base: Record<When, Binding[]>, say:
 		for (const each of entries) {
 			const keys = typeof each === "string" ? keysOf(each, leader) : { why: "a key is a text" };
 			if ("why" in keys) say(`unmap ${when}`, keys.why);
-			else if (!base[when].some(([other]) => other === keys.value))
+			// One file serves every computer: a key the plugin has only on the other kind is no mistake.
+			else if (
+				![true, false].some((mac) => defaultsOn(mac)[when].some(([own]) => written(own, leader) === keys.value))
+			)
 				say(`unmap ${when} "${each}"`, "the plugin has no such key there");
 			else base[when] = base[when].filter(([other]) => other !== keys.value);
 		}
@@ -264,6 +277,16 @@ export function unknownCommands(config: Config, known: ReadonlySet<string>): rea
 				.filter((id) => !known.has(id))
 				.map((id) => `map ${when} "${keys}": no plugin here has the command "${id}"${closest(id, [...known])}`),
 		),
+	);
+}
+
+/** Off a Mac Ctrl+K stays Pi's command menu, which turns Vim keys off too: a key of theirs beginning so never runs. */
+export function menuKeyTaken(config: Config, apple: boolean): readonly string[] {
+	if (apple) return [];
+	return CONTEXTS.filter((when) => when !== "terminal").flatMap((when) =>
+		(config.keymaps[0]?.[when] ?? [])
+			.filter(([keys]) => keys.split(" ")[0] === "C-k")
+			.map(([keys]) => `map ${when} "${keys}": Ctrl+K stays Pi's command menu on this computer; try "A-k"`),
 	);
 }
 

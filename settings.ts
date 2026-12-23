@@ -3,9 +3,9 @@
 
 import { bool, nullable } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld, useMe, usePageSlot, useRegistry } from "@earendil-works/pi-roam/v1/web";
-import { Commands } from "@earendil-works/pi-roam/v1/web/kit";
+import { appleDevice, Commands } from "@earendil-works/pi-roam/v1/web/kit";
 import { useMemo } from "react";
-import { type Config, configOf, unknownCommands } from "./config.ts";
+import { type Config, configOf, menuKeyTaken, unknownCommands } from "./config.ts";
 import { VimSettings, VimSettingsFile } from "./own.ts";
 import type { MakeFile } from "./settings-page.tsx";
 import { vimWeb } from "./web-plugin.ts";
@@ -55,11 +55,12 @@ export function useSettings(): Settings {
 	const commands = useRegistry(Commands);
 	const content = hold.kind === "ready" ? hold.held.data.content : undefined;
 	const unreadable = hold.kind === "ready" ? hold.held.data.unreadable : NO_LINES;
-	const config = useMemo(() => configOf(content?.raw ?? undefined), [content]);
+	const config = useMemo(() => configOf(content?.raw ?? undefined, appleDevice()), [content]);
 	const problems = useMemo(
 		() => [
 			...unreadable.map((why) => `the file can't be read (your last good keys stay): ${why}`),
 			...config.problems,
+			...menuKeyTaken(config, appleDevice()),
 			...(commands === undefined ? [] : unknownCommands(config, new Set(commands.keys()))),
 		],
 		[unreadable, config, commands],

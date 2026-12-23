@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { it } from "node:test";
-import { type Config, configOf, unknownCommands } from "../config.ts";
-import { DEFAULTS } from "../keymap.ts";
+import { type Config, configOf, menuKeyTaken, unknownCommands } from "../config.ts";
+import { DEFAULTS, defaultsOn } from "../keymap.ts";
 import { STARTER } from "../starter.ts";
 
 /** Comments out, as Pi's reader does: only whole-line ones are written here. */
@@ -108,4 +108,19 @@ it("survives anything a file may hold", () => {
 		{ groups: [] },
 	])
 		assert.doesNotThrow(() => configOf(raw));
+});
+
+it("leaves Ctrl to the browser off a Mac, where it is what Cmd is on one", () => {
+	const theirs = ["C-k", "C-c", "C-f", "C-n", "C-t", "C-w", "C-v", "C-x", "C-a", "C-r"];
+	for (const [when, bindings] of Object.entries(defaultsOn(false)))
+		if (when !== "terminal")
+			for (const [keys] of bindings) assert.ok(!theirs.includes(keys.split(" ")[0] ?? ""), `${when}: ${keys}`);
+	const actions = (apple: boolean) => Object.values(defaultsOn(apple)).map((each) => each.map(([, action]) => action));
+	assert.deepEqual(actions(false), actions(true), "the same actions, on other keys");
+	// One file for a Mac and a PC.
+	for (const apple of [true, false])
+		assert.deepEqual(configOf({ unmap: { normal: ["C-c", "A-c"] } }, apple).problems, []);
+	const mine = normal({ "C-k": "session.next" });
+	assert.equal(menuKeyTaken(configOf(mine, false), false).length, 1);
+	assert.deepEqual(menuKeyTaken(configOf(mine), true), []);
 });

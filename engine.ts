@@ -3,10 +3,10 @@
 //
 // Pi's guide asks plugins for no `keydown` listener on the window, as its dispatcher is the one. This is the deliberate
 // exception: the dispatcher knows two-step keys and no modes, counts or keys read before a field gets them. What it
-// keeps of the rule: a key it doesn't use goes on untouched, Cmd is never read, and commands run through Pi's own
+// keeps of the rule: a key it doesn't use goes on untouched, Cmd (and Ctrl+K off a Mac) is never read, and commands run through Pi's own
 // `commandsAt` and `runCommand`, so scopes, grants and failure notices are Pi's.
 
-import { type CommandMenuValue, commandsAt, runCommand } from "@earendil-works/pi-roam/v1/web/kit";
+import { appleDevice, type CommandMenuValue, commandsAt, runCommand } from "@earendil-works/pi-roam/v1/web/kit";
 import type { Config } from "./config.ts";
 import { TextCursor } from "./cursor.ts";
 import { type LinkHint, linkHints, press } from "./hints.ts";
@@ -391,10 +391,13 @@ export function startVim({ menu, config }: VimHost): () => void {
 
 	const pressed = (event: KeyboardEvent) => {
 		if (event.isComposing || event.keyCode === 229 || !event.isTrusted) return;
-		const token = tokenOf(event);
+		const read = tokenOf(event);
+		// Pi's command menu, the way out of anything, is Ctrl+K off a Mac; in a terminal it is the shell's.
+		const menuKey = read === "C-k" && !appleDevice() && !isTerminal(focused());
+		const token = menuKey ? null : read;
 		if (token === null) {
 			// A Cmd key is Pi's, and puts the keyboard where it wants.
-			if (event.metaKey && event.key !== "Meta") {
+			if (menuKey || (event.metaKey && event.key !== "Meta")) {
 				stayNormalUntil = 0;
 				endRun();
 			}
