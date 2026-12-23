@@ -44,7 +44,9 @@ Linux; the author uses it on a Mac. Nobody has tried it on Windows yet: [say how
 | **Moving around** | `C-h C-j C-k C-l` between panes, the sidebar and your message; `g t` and `g T` for tabs |
 | **Anything else** | `f` labels everything you can press; `:` or `Space Space` opens the command menu; `?` shows every key |
 | **Sidebar, files** | `j k` move, `Enter`, `l` or `o` open; in the file tree `h l` fold |
-| **Menus** | `C-j C-k` or `C-n C-p` move |
+| **What the agent asks** | `j` and `k` walk onto a question or an approval, through its choices and buttons, and on past it; `g r` goes to the newest that waits. `Esc` lets you read it line by line |
+| **Questions, dialogs** | `j k` move between the choices, `h l` beside, `gg G` first and last. `Space` picks; `Enter` sends what is picked, or presses the button. `i` writes in a field, `Esc` leaves the field, then the dialog. `C-d C-u` scroll |
+| **Menus** | `j k`, `gg G`, `h l` for a submenu; where you type, `C-j C-k` or `C-n C-p` move |
 | **Terminal** | Every key is the shell's; `C-\ C-n` leaves, as in Neovim |
 
 `C-` is Ctrl. **On Windows and Linux** Ctrl is the browser's, so there `C-h C-j C-k C-l`, `C-n C-p`, `C-f C-b` and `C-c` are
@@ -107,10 +109,14 @@ To start from a whole layout, copy [`examples/sudoish.jsonc`](examples/sudoish.j
 | `rail`, `tree` | The sidebar or the file tree has the keyboard |
 | `insert` | You are typing |
 | `any` | Normal mode, and typing |
-| `overlay`, `sheet` | A menu or a list is open; a dialog |
+| `request` | A question or an approval in a conversation has the keyboard |
+| `sheet` | A dialog, or a request opened beside the Inbox |
+| `field` | You are typing in a dialog's or a request's field |
+| `menu` | A menu or a list without a field to type in |
+| `overlay` | Any menu or list, the command menu, a dialog's field |
 | `terminal` | A terminal has the keyboard |
 
-Where you type (`insert`, `any`, `overlay`, `terminal`) a key has to begin with Ctrl, Alt or a named key such as `Esc`, or
+Where you type (`insert`, `any`, `field`, `overlay`, `terminal`) a key has to begin with Ctrl, Alt or a named key such as `Esc`, or
 you could no longer write that letter.
 
 </details>
@@ -121,7 +127,11 @@ you could no longer write that letter.
   `sudoish.vim.json`, writes it only when you pick **Create my settings file…**, and sends nothing anywhere. It has no
   dependencies.
 - Vim motions work on what you read, not yet inside your message or Pi's text editor, and there is no `/` search yet.
-- An embedded page (a widget) keeps the keyboard until you click outside it.
+- An embedded page (an HTML widget) keeps the keyboard until you click outside it: Pi shuts it off from the page, so no
+  plugin can read keys in it. The questions and approvals of Pi itself are no such pages.
+- Reaching a request never lands on a button by itself, so no `Enter` too many approves or declines something. `Enter` on a
+  choice that isn't picked picks it; the next one sends it.
+- On a question, an approval or a dialog, `Space` picks, also where it is your leader.
 - On a drawing board, Space is your leader, not the hand that moves the board.
 - **It may break with a Pi update.** It listens to keys on the whole window, which Pi's guide asks plugins not to do
   (`engine.ts` says why), and finds panes and rows by Pi's own markup (`page.ts`). A weekly test against the newest Pi

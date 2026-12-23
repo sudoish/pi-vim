@@ -35,16 +35,35 @@ export function parse(input: string): Token[] {
 The last paragraph.
 `;
 
-/** An OpenAI-compatible model on a free port. */
+/** The code in a message that begins with "Run: ", for the agent's script tool; `undefined`: just words. */
+function codeIn(body) {
+	const last = JSON.parse(body).messages.at(-1);
+	if (last?.role !== "user") return undefined;
+	const parts = typeof last.content === "string" ? [last.content] : last.content.map(({ text }) => text ?? "");
+	return parts.map((part) => /^Run: ([\s\S]+)$/.exec(part)?.[1]).find((code) => code !== undefined);
+}
+
+/** An OpenAI-compatible model on a free port: it runs what a message tells it to, and else always says the same. */
 async function startModel() {
 	const server = createServer((request, response) => {
-		request.resume();
+		let body = "";
+		request.on("data", (chunk) => {
+			body += chunk;
+		});
 		request.on("end", () => {
 			response.writeHead(200, { "content-type": "text/event-stream" });
 			const send = (delta, finish = null) =>
 				response.write(
 					`data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", created: 1, model: "demo", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`,
 				);
+			const code = codeIn(body);
+			if (code !== undefined) {
+				const call = { name: "codemode", arguments: JSON.stringify({ code }) };
+				send({ role: "assistant", tool_calls: [{ index: 0, id: "call-1", type: "function", function: call }] });
+				send({}, "tool_calls");
+				response.end("data: [DONE]\n\n");
+				return;
+			}
 			for (const content of ANSWER.match(/[\s\S]{1,80}/g)) send({ role: "assistant", content });
 			send({}, "stop");
 			response.end("data: [DONE]\n\n");

@@ -28,7 +28,7 @@ export type Config = {
 
 const CONTEXTS = Object.keys(DEFAULTS) as readonly When[];
 /** Where a letter pressed is a letter typed: a binding of a plain key there would make it impossible to write. */
-const TYPED: ReadonlySet<string> = new Set<When>(["terminal", "overlay", "insert", "any"]);
+const TYPED: ReadonlySet<string> = new Set<When>(["terminal", "overlay", "field", "insert", "any"]);
 const SETTINGS = ["enabled", "leader", "insertEscape", "defaults", "groups", "map", "unmap"];
 
 /** Keys with a name, as people write them, and as a press is named (`tokenOf`). */

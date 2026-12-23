@@ -214,6 +214,30 @@ export class TextCursor {
 		);
 	}
 
+	/** The element whose text the cursor is on. */
+	element(): HTMLElement | null {
+		return this.#at()?.node.parentElement ?? null;
+	}
+
+	/** Stands on the first text of `element`, unless it is on some of it already. */
+	placeIn(element: HTMLElement): void {
+		if (element.contains(this.element())) return;
+		this.#column = undefined;
+		this.#head = edgeChar(element, "forward") ?? this.#head;
+	}
+
+	/** Steps past `element`, to the text right after or before it; `false`: there is none. */
+	passBy(element: HTMLElement, way: Way): boolean {
+		const region = this.#region();
+		const edge = edgeChar(element, way === "forward" ? "backward" : "forward");
+		const next = region === null || edge === undefined ? undefined : nextChar(region, edge, way);
+		if (next === undefined) return false;
+		this.#column = undefined;
+		this.#head = next.point;
+		this.#reveal();
+		return true;
+	}
+
 	/** Copies the selection as the page's own Copy does (a transcript writes its file chips as paths). */
 	copy(): boolean {
 		this.#select();

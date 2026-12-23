@@ -30,6 +30,34 @@
 	outline: none;
 }
 
+/* A field the keyboard is on and not in: `i` writes there. */
+[data-sudoish-vim-on] [data-sudoish-vim-field]:focus {
+	outline: 2px solid var(--semantic-color-text-link);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* The choice the keyboard is on, always shown: after a click before it a browser may leave the ring out. */
+[data-sudoish-vim-on]
+	:is([data-transcript-entry="pi.things.request"], [data-command-scope="overlay"], [data-request-pane])
+	:is(button, a, [role="radio"], [role="checkbox"], [role="switch"], [role="tab"]):focus {
+	outline: 2px solid var(--semantic-color-text-link);
+	outline-offset: 2px;
+}
+
+/* A request the cursor walked onto. */
+[data-sudoish-vim-on] [data-transcript-entry="pi.things.request"]:focus {
+	outline: 2px solid var(--semantic-color-text-link);
+	outline-offset: 2px;
+	border-radius: 8px;
+}
+
+/* Clear of the conversation's faded edges, as the cursor keeps. */
+[data-sudoish-vim-on] [data-transcript-entry="pi.things.request"],
+[data-sudoish-vim-on] [data-transcript-entry="pi.things.request"] * {
+	scroll-margin-block: 56px;
+}
+
 .mode {
 	display: inline-flex;
 	align-items: center;

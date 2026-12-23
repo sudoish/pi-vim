@@ -14,25 +14,39 @@ import { type LinkHint, linkHints, press } from "./hints.ts";
 import { ACTIONS, type Action, type Own, type When } from "./keymap.ts";
 import { countWith, type Hint, hintsAfter, matchKeys, repeats, tokenOf } from "./keys.ts";
 import {
+	beside,
+	choices,
 	contextsAt,
+	control,
+	controlsIn,
 	enterTree,
 	field,
+	focusControl,
 	focused,
 	focusPane,
+	heldBy,
 	inRail,
 	isActiveRow,
 	isComposer,
 	isControl,
+	isOn,
+	isPicked,
 	isTerminal,
 	isTyping,
 	type Mode,
 	modeAt,
+	onField,
+	openRequests,
 	overlay,
 	pane,
 	railRows,
+	requestAt,
 	scrollerIn,
+	scrollerOf,
 	sessionRows,
+	submitOf,
 	suggesting,
+	takesEscape,
 	textRegion,
 } from "./page.ts";
 
@@ -62,6 +76,8 @@ const STAY_NORMAL_MS = 1500;
 /** After a move between panes a terminal takes the keyboard; for this long it is given back. */
 const LAND_NORMAL_MS = 200;
 const NOTE_MS = 1600;
+/** An answer sent takes its buttons away, which tells nobody that the keyboard is free: looked at again after this. */
+const SENT_MS = 500;
 const LINE_PX = 60;
 /** On the page's root while Vim keys are on, for `vim.module.css`. */
 const ON = "data-sudoish-vim-on";
@@ -116,7 +132,15 @@ export function startVim({ menu, config }: VimHost): () => void {
 	let count: number | undefined;
 	let stayNormalUntil = 0;
 	let escapeFrom = 0;
+	/** What the field with the keyboard held when it got it. */
+	let entered = "";
 	let overlaid = false;
+	/** The request the cursor walked onto, and from which side: past its choices on the other, the cursor goes on. */
+	let cameFrom: "above" | "below" | undefined;
+	/** The request left with Esc: `j` and `k` read on in it, until the cursor is out of it. */
+	let left: HTMLElement | null = null;
+	/** Whether Space went down on a choice: its release would press that again. */
+	let spaced = false;
 	/** Whether a pointer is down: what it is selecting is its own until it is let go. */
 	let pointing = false;
 
@@ -133,15 +157,24 @@ export function startVim({ menu, config }: VimHost): () => void {
 		count = undefined;
 		setState({ pending: "", hints: IDLE.hints, help: false });
 	};
-	const hintsAt = (contexts: readonly When[], keys: string) =>
-		hintsAfter(config().keymaps, config().groups, contexts, keys);
+	/** Among choices their keys come before everything else, the leader of a person's own keys too: Space picks. */
+	const layers = (contexts: readonly When[]): readonly (readonly When[])[] =>
+		contexts[0] === "request" || contexts[0] === "sheet" ? [contexts.slice(0, 1), contexts] : [contexts];
+	const meaning = (contexts: readonly When[], keys: string) => {
+		const found = layers(contexts).map((each) => matchKeys(config().keymaps, each, keys));
+		return found.find(({ kind }) => kind !== "none") ?? ({ kind: "none" } as const);
+	};
+	const hintsAt = (contexts: readonly When[], keys: string) => {
+		const hints = layers(contexts).flatMap((each) => hintsAfter(config().keymaps, config().groups, each, keys));
+		return hints.filter(({ key }, at) => hints.findIndex((other) => other.key === key) === at);
+	};
 	/** Shows the mode and the cursor as they are now. */
 	const sync = () => {
 		const at = focused();
 		const mode = modeAt(at, cursor.selecting !== undefined);
 		setState({ mode });
 		if (pointing) return;
-		if ((mode === "normal" || mode === "visual") && !inRail(at) && overlay() === undefined) cursor.show();
+		if ((mode === "normal" || mode === "visual") && !inRail(at) && choices() === null) cursor.show();
 		else cursor.hide();
 	};
 
@@ -166,7 +199,17 @@ export function startVim({ menu, config }: VimHost): () => void {
 		if (leaving) return;
 		leaving = true;
 		cursor.cancel();
-		focusPane();
+		const at = focused();
+		// Out of a dialog's or a request's field, onto it: the pane is behind, and Esc again goes there.
+		if (at instanceof HTMLElement && isTyping(at) && choices() !== null) focusControl(at);
+		else {
+			const request = overlay() === undefined ? requestAt(at) : null;
+			if (request !== null) {
+				left = request;
+				cursor.placeIn(request);
+			}
+			focusPane();
+		}
 		leaving = false;
 		sync();
 	};
@@ -180,6 +223,103 @@ export function startVim({ menu, config }: VimHost): () => void {
 			if (!isTyping(focused())) toNormal();
 		}, 60);
 		return true;
+	};
+	/** The controls the keys move between, and which of them the keyboard is on (`-1`: none yet). */
+	const controlsNow = () => {
+		const root = choices();
+		const all = root === null ? [] : controlsIn(root);
+		return { root, all, at: all.indexOf(control() ?? document.body) };
+	};
+	/** Moves among the controls; where the next is far out of view, or there is none, what is between is read first. */
+	const stepControl = (by: number): boolean => {
+		const { root, all, at } = controlsNow();
+		if (root === null) return false;
+		const way = by > 0 ? "forward" : "backward";
+		const ends = at === -1 ? cameFrom === (by > 0 ? "below" : "above") : by > 0 ? at === all.length - 1 : at === 0;
+		if (ends && contextsAt(focused(), false)[0] === "request" && cursor.passBy(root, way)) {
+			left = null;
+			focusPane();
+			meetRequest(way);
+			return true;
+		}
+		const next =
+			all[at === -1 ? (by > 0 ? by - 1 : all.length + by) : Math.max(0, Math.min(all.length - 1, at + by))];
+		const scroller = scrollerIn(root) ?? scrollerOf(root);
+		if (scroller !== null) {
+			const [view, box] = [scroller.getBoundingClientRect(), next?.getBoundingClientRect()];
+			const off = box === undefined ? 0 : by > 0 ? box.top - view.bottom : view.top - box.bottom;
+			if (next === undefined || next === all[at] || (scroller.contains(next) && off > view.height / 3))
+				scroller.scrollBy({ top: Math.sign(by) * LINE_PX });
+			else focusControl(next);
+		} else if (next !== undefined) focusControl(next);
+		return true;
+	};
+	const toControl = (find: (all: readonly HTMLElement[]) => HTMLElement | undefined): boolean => {
+		const found = find(controlsNow().all);
+		if (found !== undefined) focusControl(found);
+		return found !== undefined;
+	};
+	const stepBeside = (way: "left" | "right"): boolean => {
+		const { all, at } = controlsNow();
+		const from = all[at];
+		const next = from === undefined ? all[0] : beside(all, from, way);
+		if (next !== undefined) focusControl(next);
+		return true;
+	};
+	const writeIn = (): boolean => {
+		const { all, at } = controlsNow();
+		const found = onField() ? all[at] : all.find(isTyping);
+		// A request without a field: writing is the message's, as anywhere in the conversation.
+		if (found === undefined) return overlay() === undefined && toInsert();
+		found.focus();
+		return true;
+	};
+	/**
+	 * Puts the keyboard in a request: on its first choice or field, or `on` one. Never on a button by itself, so that no
+	 * Enter too many answers: the first `j` or `k` goes to one.
+	 */
+	const enterRequest = (request: HTMLElement, on?: HTMLElement, from?: "above" | "below"): void => {
+		cursor.cancel();
+		cameFrom = from;
+		left = null;
+		cursor.placeIn(request);
+		request.scrollIntoView({ block: "nearest" });
+		// From below its end comes first: the request itself, and `k` goes up into it.
+		const first =
+			from === "below" ? undefined : (on ?? controlsIn(request).find((each) => isPicked(each) || isTyping(each)));
+		if (first !== undefined) {
+			focusControl(first);
+			return;
+		}
+		if (!request.hasAttribute("tabindex")) request.tabIndex = -1;
+		request.focus({ preventScroll: true });
+	};
+	/** Gives the keyboard to the request the cursor is on, if it waits for an answer and wasn't just left. */
+	const meetRequest = (way: "forward" | "backward"): boolean => {
+		const at = cursor.element();
+		const request = openRequests().find((each) => each.contains(at));
+		if (request === undefined) left = null;
+		if (request === undefined || request === left) return false;
+		enterRequest(request, undefined, way === "forward" ? "above" : "below");
+		return true;
+	};
+	/** `j` and `k` in a text: a line on, stopping in a request on the way. */
+	const readLines = (way: "forward" | "backward", n: number): boolean => {
+		const meets = () => cursor.selecting === undefined && meetRequest(way);
+		if (meets()) return true;
+		for (let i = 0; i < n; i++) {
+			cursor.line(way);
+			if (meets()) break;
+		}
+		return true;
+	};
+	/** To the newest request that waits; from one, to the one before it, round and round. */
+	const toRequest = (): boolean => {
+		const requests = openRequests();
+		const at = requests.findIndex((each) => each.contains(focused()));
+		const next = at === -1 ? requests.at(-1) : requests.at(at - 1);
+		if (next !== undefined) enterRequest(next);
+		return next !== undefined;
 	};
 	const toInsert = (): boolean => {
 		stayNormalUntil = 0;
@@ -226,7 +366,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 			return true;
 		}
 		if (overlay() === undefined && enterTree()) return true;
-		const root = overlay() ?? pane();
+		const root = choices() ?? pane();
 		const scroller = root === null ? null : scrollerIn(root);
 		scroller?.scrollBy({ top: by(scroller.clientHeight) });
 		return scroller !== null;
@@ -246,7 +386,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 		return true;
 	};
 	/** Moves a list's highlight as its arrow keys do: the list handles them itself. */
-	const arrow = (key: "ArrowDown" | "ArrowUp" | "ArrowLeft" | "ArrowRight"): boolean => {
+	const arrow = (key: "ArrowDown" | "ArrowUp" | "ArrowLeft" | "ArrowRight" | "Home" | "End"): boolean => {
 		focused()?.dispatchEvent(
 			new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true, composed: true }),
 		);
@@ -275,6 +415,37 @@ export function startVim({ menu, config }: VimHost): () => void {
 			if (row instanceof HTMLElement) row.click();
 			return true;
 		},
+		"list.first": () => arrow("Home"),
+		"list.last": () => arrow("End"),
+		"control.next": (n) => stepControl(n),
+		"control.previous": (n) => stepControl(-n),
+		"control.left": () => stepBeside("left"),
+		"control.right": () => stepBeside("right"),
+		"control.first": () => toControl((all) => all[0]),
+		"control.last": () => toControl((all) => all.at(-1)),
+		"control.pick": () => {
+			if (onField()) return writeIn();
+			const { all, at } = controlsNow();
+			const target = all[at];
+			if (target !== undefined) press(target);
+			return target !== undefined;
+		},
+		"control.press": () => {
+			const { all, at } = controlsNow();
+			const target = all[at];
+			if (target === undefined) return false;
+			// A choice not picked yet is picked first, so that what is sent is always the one the keyboard is on.
+			const ready = onField()
+				? requestAt(target) !== null && heldBy(target).trim() !== ""
+				: isPicked(target) && (isOn(target) || !target.matches('[role="radio"], [type="radio"]'));
+			const submit = ready ? submitOf(target) : undefined;
+			if (submit === undefined) return own["control.pick"](1);
+			press(submit);
+			later(sync, SENT_MS);
+			return true;
+		},
+		"control.write": writeIn,
+		"request.focus": toRequest,
 		"pane.left": () => !inRail(focused()) && (toPane("pi.layout.focus-left") || toRail()),
 		"pane.right": () => {
 			if (!inRail(focused())) return toPane("pi.layout.focus-right");
@@ -301,8 +472,8 @@ export function startVim({ menu, config }: VimHost): () => void {
 		},
 		"cursor.left": times(() => cursor.chars("backward")),
 		"cursor.right": times(() => cursor.chars("forward")),
-		"cursor.down": times(() => cursor.line("forward")),
-		"cursor.up": times(() => cursor.line("backward")),
+		"cursor.down": (n) => readLines("forward", n),
+		"cursor.up": (n) => readLines("backward", n),
 		"cursor.wordNext": times(() => cursor.wordNext()),
 		"cursor.wordBack": times(() => cursor.wordBack()),
 		"cursor.wordEnd": times(() => cursor.wordEnd()),
@@ -316,8 +487,19 @@ export function startVim({ menu, config }: VimHost): () => void {
 		"cursor.bottom": did(() => cursor.edge("last")),
 		"cursor.press": () => {
 			const target = cursor.pressable();
-			if (target !== undefined) press(target);
-			return target !== undefined;
+			if (target !== undefined) {
+				press(target);
+				return true;
+			}
+			// On a request's words: into it, on the choice under the cursor.
+			const at = cursor.element();
+			const request = openRequests().find((each) => each.contains(at));
+			if (request === undefined) return false;
+			enterRequest(
+				request,
+				controlsIn(request).find((each) => at !== null && each.closest("label")?.contains(at)),
+			);
+			return true;
 		},
 		"scroll.down": (n) => scroll(() => LINE_PX * n),
 		"scroll.up": (n) => scroll(() => -LINE_PX * n),
@@ -353,7 +535,8 @@ export function startVim({ menu, config }: VimHost): () => void {
 		const done = isOwn(action) ? own[action](n) : pi(...parts.map((part) => part.slice("pi:".length)));
 		if (!done) showNote(`Not here: ${label === "" ? action : label}`);
 		// Moving in the text takes the keyboard back from a button pressed before, or Enter would press that again.
-		if (/^(cursor|visual)\./.test(action) && action !== "cursor.press" && isControl(focused())) focusPane();
+		if (/^(cursor|visual)\./.test(action) && action !== "cursor.press" && choices() === null && isControl(focused()))
+			focusPane();
 		sync();
 	};
 
@@ -415,7 +598,8 @@ export function startVim({ menu, config }: VimHost): () => void {
 		const at = focused();
 		const contexts = contextsAt(at, cursor.selecting !== undefined);
 		const typing = isTyping(at) && !isTerminal(at);
-		if (typing && contexts[0] === "insert" && typed === "" && escapes(event, token)) return;
+		const writing = contexts[0] === "insert" || contexts[0] === "field";
+		if (typing && writing && typed === "" && escapes(event, token)) return;
 		if (token === "Esc") {
 			// A run, the help or an open list is what Esc closes first.
 			if (typed !== "" || count !== undefined || state.hints.length > 0) {
@@ -425,16 +609,21 @@ export function startVim({ menu, config }: VimHost): () => void {
 			}
 			if (typing && suggesting()) return;
 			// A field of the page may use Esc itself (a rename puts the old name back): then leave it if it stays.
-			const leaves = matchKeys(config().keymaps, contexts, token);
+			const leaves = meaning(contexts, token);
 			const bound = leaves.kind === "run" && leaves.action === "mode.normal";
-			if (bound && contexts[0] === "insert" && !isComposer(at) && at?.closest(".cm-content") == null) {
+			// A dialog closes at an Esc its field leaves alone, so there only a field known to use it is asked.
+			const asks = contexts[0] === "insert" || (contexts[0] === "field" && takesEscape(at, entered));
+			if (bound && asks && !isComposer(at) && at?.closest(".cm-content") == null) {
 				later(() => {
 					if (!event.defaultPrevented && focused() === at) toNormal();
 				}, 0);
 				return;
 			}
 		}
-		if (token === "Enter" && typed === "" && isControl(at)) return;
+		if (token === "Enter" && typed === "" && isControl(at) && !isPicked(at)) {
+			later(sync, SENT_MS);
+			return;
+		}
 		// A held key adds nothing to a run: Space held is not Space twice.
 		if (event.repeat && typed !== "") return take(event);
 		if (contexts.includes("normal") && typed === "") {
@@ -447,7 +636,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 			}
 		}
 		const keys = typed === "" ? token : `${typed} ${token}`;
-		const match = matchKeys(config().keymaps, contexts, keys);
+		const match = meaning(contexts, keys);
 		if (match.kind === "pending") {
 			take(event);
 			typed = keys;
@@ -464,21 +653,32 @@ export function startVim({ menu, config }: VimHost): () => void {
 		}
 		take(event);
 		if (event.repeat && !repeats(match.action)) return;
+		spaced = token === "SPC";
 		run(match.action, match.label, n);
 	};
 
 	const on = { capture: true, signal: stop.signal } as const;
 	window.addEventListener("keydown", pressed, on);
 	window.addEventListener(
+		"keyup",
+		(event) => {
+			if (event.key !== " " || !spaced) return;
+			spaced = false;
+			take(event);
+		},
+		on,
+	);
+	window.addEventListener(
 		"focusin",
 		() => {
 			endRun();
 			const at = focused();
+			entered = heldBy(at);
 			const closed = overlaid && overlay() === undefined;
 			overlaid = overlay() !== undefined;
 			if (performance.now() < stayNormalUntil && (isComposer(at) || isTerminal(at))) toNormal();
 			// A closed menu gives the keyboard to the pane's first button where the pane itself had it.
-			else if (closed && !isTyping(at) && textRegion()?.contains(at)) toNormal();
+			else if (closed && !isTyping(at) && textRegion()?.contains(at) && requestAt(at) === null) toNormal();
 			else sync();
 		},
 		on,

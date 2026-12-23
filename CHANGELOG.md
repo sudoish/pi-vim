@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- Answer the agent by keyboard: `j` and `k` walk onto a question or an approval, or `g r` goes there; `j k h l`, `gg` and
+  `G` move between its choices, `Space` picks, `Enter` sends or presses, `i` writes in its field.
+- The same keys move between the controls of a dialog. `j` and `k` scrolled there; `C-e C-y` and `C-d C-u` do.
+- `j k h l`, `gg` and `G` in menus. A menu no longer jumps to an item by those letters.
+- `Esc` in a dialog's field leaves the field, and closes the dialog the next time.
+- New contexts for your own keys: `request`, `field` and `menu`.
+
 ## [0.1.1]
 
 - What you select with the mouse stays as you drew it: it grew by a character, or was lost while you dragged.

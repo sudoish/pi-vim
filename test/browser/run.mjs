@@ -8,6 +8,13 @@ const engines = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ["web
 const EXAMPLE = readFileSync(new URL("../../examples/sudoish.jsonc", import.meta.url), "utf8");
 const world = await startWorld();
 let failures = 0;
+/** What makes the agent ask (`world.mjs`): a choice, a text, and Admin at the place the session is in. */
+const ASKS = `Run: await tools.pi__things__workspace__ask({ question: "Which one?", choices: ["Red", "Green", "Blue"] });
+await tools.pi__things__workspace__ask({ question: "Say why" });
+const places = await tools.pi__things__workspace__workspaces({});
+await tools.pi__things__workspace__ask_elevation({ workspace: places.at(-1).workspace, why: "To test" });`;
+
+const ASK_AGAIN = `Run: await tools.pi__things__workspace__ask({ question: "Which way?", choices: ["North", "South"] });`;
 
 /** What the checks look at, all at once. */
 const look = (page) =>
@@ -36,6 +43,25 @@ const look = (page) =>
 			draft: document.querySelector("[data-message]")?.innerText ?? "",
 			session: location.pathname,
 			panes: document.querySelectorAll("[data-pane-group]").length,
+			// The control the keyboard is on, by its words; a field's frame by its field's.
+			on: (() => {
+				const at = document.activeElement;
+				// The conversation itself: its first words are no control's.
+				if (at?.querySelector("[data-row-key]")) return "";
+				const field = at?.matches("[data-sudoish-vim-field]") ? at.querySelector("input, textarea") : at;
+				return (
+					at?.getAttribute("data-coding-answer") ??
+					field?.getAttribute("aria-label") ??
+					field?.getAttribute("placeholder") ??
+					at?.innerText?.trim().split("\n")[0] ??
+					""
+				);
+			})(),
+			picked: document.querySelector('[role="radio"][aria-checked="true"]')?.dataset.codingAnswer ?? "",
+			asked: document.querySelectorAll('[data-transcript-entry="pi.things.request"] form').length,
+			reviews: [...document.querySelectorAll('[data-transcript-entry="pi.things.request"] button')].length,
+			sheets: document.querySelectorAll("[data-sheet-frame]").length,
+			menus: document.querySelectorAll('[role="menu"]').length,
 		};
 	});
 
@@ -277,7 +303,125 @@ async function run(engine, pc) {
 		failures++;
 		console.log(`  ✖ ${name}: a shortcut being recorded is left alone\n    recorded ${JSON.stringify(recorded)}`);
 	}
-	await press("Escape", "Escape");
+	// The recording, then its field, then the dialog.
+	await press("Escape", "Escape", "Escape");
+	await page.locator('[data-command-scope="overlay"]').first().waitFor({ state: "detached" });
+
+	// What the agent asks: a question with choices, one to write, an approval and its dialog.
+	const ctrl = mod === "Meta" ? "Control" : "Alt";
+	await page.goto(app);
+	await page.locator("[data-message]").first().click();
+	await page.keyboard.insertText(ASKS);
+	await press("Enter");
+	await page.getByText("The last paragraph.").waitFor();
+	await check("asked three times", ({ asked, reviews }) => asked === 2 && reviews === 6);
+	await press("Escape");
+	await check("reading again", ({ mode, cursors }) => mode === "normal" && cursors === 1);
+	await press("g", "r");
+	await check("the newest request, on no answer yet", ({ on }) => on !== "Decline" && !/review/i.test(on));
+	await press("k");
+	await check("k to its last answer", ({ on }) => /review/i.test(on));
+	await press("h");
+	await check("h beside it", ({ on }) => on === "Decline");
+	await press("l", "Enter");
+	await check("its dialog", ({ sheets }) => sheets === 1);
+	await press("j");
+	const where = await check("j to the dialog's first choice", ({ on }) => /where/i.test(on));
+	await press("j");
+	await check("and the next", ({ on }) => on !== where.on && on !== "");
+	await press("Enter");
+	await check("a menu opens from it", ({ menus }) => menus === 1);
+	await page.waitForFunction(() => document.activeElement?.closest('[role="menu"]') != null);
+	await press("G");
+	const end = await check("G to the menu's last", ({ on }) => on !== "");
+	await press("k");
+	await check("k in the menu", ({ on }) => on !== end.on);
+	await press("g", "g", "j", "Escape");
+	await check("the menu closes, the dialog stays", ({ menus, sheets }) => menus === 0 && sheets === 1);
+	await press("G");
+	await check("G to the approval", ({ on }) => /approve/i.test(on));
+	await press("Escape");
+	await check("Esc closes the dialog", ({ sheets }) => sheets === 0);
+	await press("Escape", "g", "r", "g", "r");
+	await check("the request before it", ({ on, mode }) => on === "Your answer" && mode === "normal");
+	await press("i");
+	await check("i writes in it", ({ mode }) => mode === "insert");
+	await page.keyboard.type("jam");
+	await press("Escape");
+	await check("Esc goes back onto it", ({ on, mode }) => on === "Your answer" && mode === "normal");
+	await press("i", `${ctrl}+j`);
+	await check("a Ctrl key goes on from it", ({ on }) => on === "Decline");
+	await press("j", "Enter");
+	await check("Enter sends it", ({ asked }) => asked === 1);
+	await page.waitForTimeout(500);
+	await press("Escape", "g", "r");
+	for (let i = 0; i < 3 && (await look(page)).on !== "Red"; i++) await press("g", "r");
+	await check("a question's first choice, not picked", ({ on, picked }) => on === "Red" && picked === "");
+	await press("j");
+	await check("j moves without picking", ({ on, picked }) => on === "Green" && picked === "");
+	await press("Enter");
+	await check("Enter picks", ({ picked }) => picked === "Green");
+	await press("G", "Enter");
+	await check("and sends", ({ asked }) => asked === 0);
+	await page.waitForTimeout(500);
+
+	// Walking onto a question with j and k, and picking with Space, though it leads the person's own keys.
+	save(EXAMPLE);
+	await page.waitForTimeout(500);
+	await press("i");
+	await page.keyboard.insertText(ASK_AGAIN);
+	await press("Enter");
+	await check("asked again", ({ asked, reviews }) => asked === 1 && reviews === 4);
+	await page.waitForTimeout(1000);
+	await press("Escape", "G");
+	const walk = async (key, there) => {
+		for (let i = 0; i < 80 && !there(await look(page)); i++) await press(key);
+	};
+	await walk("k", ({ on }) => on === "Question");
+	await check("k reaches the question", ({ on, cursors }) => on === "Question" && cursors === 0);
+	await press("k", "k");
+	await check("k on, up its choices", ({ on }) => on === "South");
+	await press("k", "k");
+	await check("and out above it", ({ on, cursors }) => on !== "North" && on !== "South" && cursors === 1);
+	await walk("j", ({ on }) => on === "North");
+	await check("j reaches its first choice", ({ on, picked }) => on === "North" && picked !== "North");
+	await press("j", "Space");
+	await check("Space picks", ({ picked, keys, on }) => picked === "South" && keys === "" && on === "South");
+	await press("k", "Escape", "j");
+	await check("Esc lets the cursor read on in it", ({ cursors, on }) => cursors === 1 && on !== "North");
+	await press("g", "r", "j", "Enter");
+	await check("Enter sends what is picked", ({ asked }) => asked === 0);
+	await check("the cursor is back", ({ cursors }) => cursors === 1);
+	save({ enabled: true });
+	await page.waitForTimeout(500);
+
+	// A field of a dialog: Esc leaves the field, and then the dialog.
+	await press("Escape");
+	await pick("your settings", "settings");
+	await page.locator('[data-command-scope="overlay"] :is(input, textarea)').first().waitFor();
+	await press("i");
+	await check("into the dialog's field", ({ mode }) => mode === "insert");
+	const before = await page.evaluate(() => document.activeElement.value);
+	await page.keyboard.type("x");
+	await press("Escape");
+	await check("Esc takes a new name back first", ({ mode }) => mode === "normal");
+	const after = await page.evaluate(
+		() => document.activeElement.querySelector("input, textarea")?.value ?? document.activeElement.value,
+	);
+	checks++;
+	if (after !== before) {
+		failures++;
+		console.log(`  ✖ ${name}: Esc takes a new name back\n    ${JSON.stringify({ before, after })}`);
+	}
+	await press("i", "Escape");
+	await page.waitForTimeout(200);
+	await check("Esc stays in the dialog", ({ mode }) => mode === "normal");
+	checks++;
+	if ((await page.locator('[data-command-scope="overlay"]').count()) === 0) {
+		failures++;
+		console.log(`  ✖ ${name}: Esc in a dialog's field leaves the dialog open`);
+	}
+	await press("Escape");
 	await page.locator('[data-command-scope="overlay"]').first().waitFor({ state: "detached" });
 
 	await pick("turn vim", "Turn Vim keys on or off");

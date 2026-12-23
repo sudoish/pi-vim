@@ -82,3 +82,16 @@ it("labels links with no label the start of another", () => {
 		assert.ok(new Set(labels.map((label) => label.length)).size <= 1);
 	}
 });
+
+it("moves among choices, and keeps letters for who types", () => {
+	const request: When[] = ["request", "normal", "any"];
+	assert.equal(run({}, request, "j"), "control.next");
+	assert.equal(run({}, request, "Esc"), "mode.normal");
+	assert.equal(run({}, request, "SPC"), "control.pick");
+	assert.equal(run({}, request, "C-d"), "scroll.halfDown");
+	assert.equal(run({}, ["sheet"], "Esc"), "none");
+	assert.equal(run({}, ["menu", "overlay"], "k"), "list.up");
+	assert.equal(run({}, ["field", "overlay"], "j"), "none");
+	assert.equal(run({}, ["field", "overlay"], "C-j"), "control.next");
+	assert.ok(repeats("control.next") && !repeats("control.press"));
+});

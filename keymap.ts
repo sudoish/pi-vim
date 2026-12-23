@@ -9,10 +9,16 @@
 export type When =
 	/** A terminal has the keyboard: everything is the shell's but these. */
 	| "terminal"
-	/** The command menu, a menu or a list is open: it keeps its keys but for these. */
+	/** The command menu, a menu or a list is open, or a dialog's field is typed in: it keeps its keys but for these. */
 	| "overlay"
-	/** A dialog or sheet with no field focused (Settings, Share). */
+	/** A menu or a list without a field to type in: letters are free there. */
+	| "menu"
+	/** A dialog or sheet with no field focused (Settings, Share, an approval's details). */
 	| "sheet"
+	/** A question or an approval in a conversation has the keyboard. */
+	| "request"
+	/** Typing in a field of a dialog or of a request. */
+	| "field"
 	/** Typing: the composer, an editor, any field. */
 	| "insert"
 	/** The sidebar has the keyboard. */
@@ -38,6 +44,18 @@ export const ACTIONS = {
 	"list.in": "Open the folder",
 	"list.out": "Close the folder",
 	"list.open": "Open",
+	"list.first": "First",
+	"list.last": "Last",
+	"control.next": "Next choice",
+	"control.previous": "Previous choice",
+	"control.left": "Choice to the left",
+	"control.right": "Choice to the right",
+	"control.first": "First choice",
+	"control.last": "Last choice",
+	"control.pick": "Pick it",
+	"control.press": "Press it, or send what is picked",
+	"control.write": "Write in the field",
+	"request.focus": "Answer what the agent asks",
 	"pane.left": "Pane to the left",
 	"pane.down": "Pane below",
 	"pane.up": "Pane above",
@@ -93,6 +111,20 @@ export type Keymap = Readonly<Record<When, readonly Binding[]>>;
 export type Groups = Readonly<Record<string, string>>;
 export const GROUPS: Groups = { Leader: "leader", g: "go to", y: "copy" };
 
+/** Among the controls of a dialog or a request. */
+const CONTROLS: readonly Binding[] = [
+	["j", "control.next", "Next choice"],
+	["k", "control.previous", "Previous choice"],
+	["h", "control.left", "Choice to the left"],
+	["l", "control.right", "Choice to the right"],
+	["g g", "control.first", "First choice"],
+	["G", "control.last", "Last choice"],
+	["Space", "control.pick", "Pick it"],
+	["Enter", "control.press", "Press it, or send what is picked"],
+	["i", "control.write", "Write in the field"],
+	["a", "control.write", "Write in the field"],
+];
+
 export const DEFAULTS: Keymap = {
 	terminal: [
 		// As in Neovim's terminal: every other key, Esc included, is the program's.
@@ -104,12 +136,35 @@ export const DEFAULTS: Keymap = {
 		["C-k", "list.up", "Previous"],
 		["C-p", "list.up", "Previous"],
 	],
+	menu: [
+		["j", "list.down", "Next"],
+		["k", "list.up", "Previous"],
+		["l", "list.in", "Open the submenu"],
+		["h", "list.out", "Close the submenu"],
+		["g g", "list.first", "First"],
+		["G", "list.last", "Last"],
+	],
 	sheet: [
+		...CONTROLS,
 		["f", "hints.show", "Press by hint"],
-		["j", "scroll.down", "Scroll down"],
-		["k", "scroll.up", "Scroll up"],
+		["?", "help.show", "All keys here"],
+		["C-e", "scroll.down", "Scroll down"],
+		["C-y", "scroll.up", "Scroll up"],
 		["C-d", "scroll.halfDown", "Half a page down"],
 		["C-u", "scroll.halfUp", "Half a page up"],
+	],
+	request: [
+		...CONTROLS,
+		["Esc", "mode.normal", "Back to the conversation"],
+		["C-[", "mode.normal", "Back to the conversation"],
+	],
+	field: [
+		["Esc", "mode.normal", "Stop writing"],
+		["C-[", "mode.normal", "Stop writing"],
+		["C-j", "control.next", "Next choice"],
+		["C-n", "control.next", "Next choice"],
+		["C-k", "control.previous", "Previous choice"],
+		["C-p", "control.previous", "Previous choice"],
 	],
 	insert: [
 		["Esc", "mode.normal", "Normal mode"],
@@ -188,6 +243,7 @@ export const DEFAULTS: Keymap = {
 		["C-f", "scroll.pageDown", "A page down"],
 		["C-b", "scroll.pageUp", "A page up"],
 		["C-c", "pi:pi.transcript.stop-run", "Stop the agent"],
+		["g r", "request.focus", "Answer what the agent asks"],
 		["g t", "pi:pi.layout.next-tab", "Next tab"],
 		["g T", "pi:pi.layout.previous-tab", "Previous tab"],
 		[":", "pi:pi.commands.open", "Command menu"],

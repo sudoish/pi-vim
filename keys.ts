@@ -39,7 +39,9 @@ function underOption(event: KeyLike): string | undefined {
 
 /** Whether a held key runs `action` again: moving does, anything done once does not (a pane closed, then the next). */
 export const repeats = (action: Action): boolean =>
-	/^(cursor\.(left|right|up|down|word|block|message)|scroll\.|(list|rail)\.(down|up)$)/.test(action);
+	/^(cursor\.(left|right|up|down|word|block|message)|scroll\.|(list|rail)\.(down|up)$|control\.(next|previous|left|right)$)/.test(
+		action,
+	);
 
 export type Match =
 	| { readonly kind: "run"; readonly action: Action; readonly label: string }

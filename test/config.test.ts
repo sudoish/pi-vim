@@ -85,7 +85,7 @@ it("leaves out what it can't use, says why, and keeps the rest", () => {
 });
 
 it("never takes a letter from someone typing", () => {
-	for (const when of ["insert", "any", "terminal", "overlay"]) {
+	for (const when of ["insert", "any", "terminal", "overlay", "field"]) {
 		assert.match(problem({ map: { [when]: { j: "mode.normal" } } }), /keep you from typing/);
 		assert.match(problem({ map: { [when]: { "Leader x": "mode.normal" } } }), /keep you from typing/);
 	}
