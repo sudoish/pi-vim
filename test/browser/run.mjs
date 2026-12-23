@@ -64,6 +64,8 @@ async function run(engine, pc) {
 	const pick = async (query, title) => {
 		await press(`${mod}+k`);
 		await check("the command menu opens", ({ menu }) => menu !== "");
+		// It shows a moment before it has the keyboard.
+		await page.waitForFunction(() => document.activeElement?.closest("[data-command-menu]") != null);
 		await page.keyboard.type(query);
 		await page.locator("[data-command-menu]").getByText(title).first().click();
 	};
@@ -175,6 +177,7 @@ async function run(engine, pc) {
 	await check("typing", ({ mode, cursors }) => mode === "insert" && cursors === 0);
 	await pick("vim settings", "Vim settings");
 	await page.getByText("Actions and commands").click();
+	await page.waitForFunction(() => document.activeElement?.matches("[data-command-menu] input"));
 	await page.keyboard.type("split");
 	await check("names to bind", ({ menu }) => menu.includes("pi:pi.layout.split-right"));
 	await press("Escape");
