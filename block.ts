@@ -13,6 +13,8 @@ const STILL_MS = 400;
 
 let block: HTMLElement | undefined;
 let stop: AbortController | undefined;
+/** The scroller given a `position` for the block, taken back with it. */
+let positioned: HTMLElement | undefined;
 
 /** Puts the block over the character of `range`, in `scroller`: what scrolls it. */
 export function drawBlock(range: Range, scroller: HTMLElement): void {
@@ -27,7 +29,11 @@ export function drawBlock(range: Range, scroller: HTMLElement): void {
 		block = element;
 	}
 	// The scroller has to be what the block is placed in, or it would stay as the text scrolls.
-	if (getComputedStyle(scroller).position === "static") scroller.style.position = "relative";
+	if (positioned !== undefined && positioned !== scroller) restore();
+	if (getComputedStyle(scroller).position === "static") {
+		scroller.style.position = "relative";
+		positioned = scroller;
+	}
 	if (element.parentElement !== scroller) scroller.append(element);
 	let left = Number.parseFloat(element.style.left) || 0;
 	let top = Number.parseFloat(element.style.top) || 0;
@@ -89,7 +95,13 @@ export function drawBlock(range: Range, scroller: HTMLElement): void {
 	});
 }
 
+function restore(): void {
+	if (positioned !== undefined) positioned.style.position = "";
+	positioned = undefined;
+}
+
 export function hideBlock(): void {
+	restore();
 	stop?.abort();
 	stop = undefined;
 	block?.remove();

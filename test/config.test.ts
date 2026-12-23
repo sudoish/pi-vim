@@ -81,6 +81,7 @@ it("leaves out what it can't use, says why, and keeps the rest", () => {
 	assert.match(problem({ insertEscape: "j" }), /two characters/);
 	assert.match(problem({ unmap: { normal: ["Q"] } }), /no such key/);
 	assert.match(problem([]), /must be an object/);
+	assert.match(problem(normal({ constructor: "cursor.top" })), /isn't a key/);
 });
 
 it("never takes a letter from someone typing", () => {

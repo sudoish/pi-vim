@@ -24,6 +24,8 @@ export class TextCursor {
 	#selecting: Selecting | undefined;
 	/** The column `j` and `k` keep to over shorter lines, in px from the window's left. */
 	#column: number | undefined;
+	/** Whether the page's selection is a pointer's, to be left as it was drawn until a key moves it. */
+	#drawn = false;
 
 	constructor(region: () => HTMLElement | null) {
 		this.#region = region;
@@ -54,18 +56,28 @@ export class TextCursor {
 		const selection = getSelection();
 		const region = this.#region();
 		if (region === null || selection?.focusNode == null || !region.contains(selection.focusNode)) return false;
-		const head = drawnNear(region, selection.focusNode, selection.focusOffset);
-		if (head === undefined) return false;
+		const { focusNode, focusOffset, anchorNode, anchorOffset } = selection;
 		this.#column = undefined;
 		this.cancel();
-		this.#head = head;
-		if (selection.isCollapsed || selection.anchorNode === null) return true;
-		this.#anchor = drawnNear(region, selection.anchorNode, selection.anchorOffset);
-		this.#selecting = this.#anchor === undefined ? undefined : "chars";
+		if (selection.isCollapsed || anchorNode === null) {
+			this.#head = drawnNear(region, focusNode, focusOffset) ?? this.#head;
+			return this.#head !== undefined;
+		}
+		// The page's selection ends before its end; the cursor and the anchor are characters inside it.
+		const { startContainer, startOffset } = selection.getRangeAt(0);
+		const forward = anchorNode === startContainer && anchorOffset === startOffset;
+		const [first, last] = forward
+			? [drawnNear(region, anchorNode, anchorOffset), drawnBefore(region, focusNode, focusOffset)]
+			: [drawnNear(region, focusNode, focusOffset), drawnBefore(region, anchorNode, anchorOffset)];
+		if (first === undefined || last === undefined) return false;
+		[this.#anchor, this.#head] = forward ? [first, last] : [last, first];
+		this.#selecting = "chars";
+		this.#drawn = true;
 		return true;
 	}
 
 	select(kind: Selecting): void {
+		this.#drawn = false;
 		if (this.#selecting === kind) {
 			this.cancel();
 			return;
@@ -75,6 +87,7 @@ export class TextCursor {
 	}
 
 	cancel(): void {
+		this.#drawn = false;
 		this.#anchor = undefined;
 		this.#selecting = undefined;
 	}
@@ -93,6 +106,7 @@ export class TextCursor {
 
 	/** `j` and `k`: to the nearest line drawn below or above, at the column the run of them began in. */
 	line(way: Way): void {
+		this.#drawn = false;
 		const region = this.#region();
 		const from = this.#at();
 		const box = from === undefined ? undefined : boxOf(from);
@@ -167,6 +181,7 @@ export class TextCursor {
 
 	/** Scrolls, the cursor going as far down the text as the text went up, as Vim's Ctrl+D does. */
 	scroll(by: (height: number) => number): void {
+		this.#drawn = false;
 		const region = this.#region();
 		const scroller = region === null ? null : scrollerOf(region);
 		const from = this.#at();
@@ -206,6 +221,7 @@ export class TextCursor {
 	}
 
 	copyLine(): boolean {
+		this.#drawn = false;
 		this.#anchor = this.#at();
 		this.#selecting = "lines";
 		const copied = this.copy();
@@ -234,6 +250,7 @@ export class TextCursor {
 		const region = this.#region();
 		const from = this.#at();
 		if (region === null || from === undefined) return;
+		this.#drawn = false;
 		this.#column = undefined;
 		this.#head = motion(from, region) ?? from;
 		this.#reveal();
@@ -245,9 +262,10 @@ export class TextCursor {
 		const region = this.#region();
 		const head = this.#head;
 		const anchor = this.#anchor;
-		if (selection === null || region === null || head === undefined) return;
+		if (selection === null || region === null || head === undefined || this.#drawn) return;
 		if (this.#selecting === undefined || anchor?.node.isConnected !== true) {
-			if (!selection.isCollapsed) selection.removeAllRanges();
+			// Its own alone: one drawn elsewhere on the page is none of the cursor's.
+			if (!selection.isCollapsed && region.contains(selection.anchorNode)) selection.removeAllRanges();
 			return;
 		}
 		const forward = !isBefore(head, anchor);
@@ -404,6 +422,20 @@ function drawnNear(region: HTMLElement, node: Node, offset: number): Point | und
 	}
 	const point = { node, offset: Math.min(offset, node.length - 1) };
 	return boxOf(point) !== undefined && readable(node) ? point : nextChar(region, point, "forward")?.point;
+}
+
+/** The last character drawn before a place of the selection. */
+function drawnBefore(region: HTMLElement, node: Node, offset: number): Point | undefined {
+	if (!(node instanceof Text)) {
+		const child = node.childNodes[offset - 1];
+		if (child instanceof HTMLElement) return edgeChar(child, "backward");
+		const after = drawnNear(region, node, offset);
+		return after === undefined ? undefined : nextChar(region, after, "backward")?.point;
+	}
+	for (let at = offset - 1; at >= 0; at--)
+		if (startsChar(node, at) && boxOf({ node, offset: at }) !== undefined && readable(node))
+			return { node, offset: at };
+	return nextChar(region, { node, offset: 0 }, "backward")?.point;
 }
 
 // Where it is drawn.

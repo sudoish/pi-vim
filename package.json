@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-vim",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Vim keys for Pi Roam: normal, insert and visual mode, your own keymap",
 	"private": true,
 	"license": "MIT",
