@@ -1,0 +1,22 @@
+CHANGELOG.md
+  h_8a472ace01776f 10-12
+README.md
+  h_8a472ace01776f 140-149
+cursor.ts
+  h_8a472ace01776f 229-235
+engine.ts
+  h_8a472ace01776f 37,145-146,180-187,199-200,202-203,392-395,692
+page.ts
+  h_8a472ace01776f 37-38,46-49,285-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2eb33001633a06b4eed5ab58c5c17dc77fc43066",
+  "prompts": {},
+  "humans": {
+    "h_8a472ace01776f": {
+      "author": "Thiago Pacheco <hi@sudoish.com>"
+    }
+  }
+}
