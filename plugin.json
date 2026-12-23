@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "sudoish.vim",
+	"version": "0.1.0",
+	"title": "Vim keys",
+	"description": "Normal, insert and visual mode for Pi Roam: a text cursor in conversations, a Space leader over every Pi command, pane moves and link hints."
+}

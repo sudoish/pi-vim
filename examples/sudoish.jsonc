@@ -1,0 +1,62 @@
+// The keys of the plugin's author, @sudoish: a Neovim and Emacs layout, Space first, for a day spent among agents.
+// Copy it to your own settings file and change what you like (README.md, "Your own keys").
+{
+	// On for everyone on this Pi who hasn't turned Vim keys on or off themselves.
+	"enabled": true,
+
+	// Two letters that leave insert mode when typed quickly.
+	"insertEscape": "jk",
+
+	"leader": "Space",
+
+	// What the Space menu calls a group of keys.
+	"groups": {
+		"Leader a": "agents",
+		"Leader f": "find",
+		"Leader w": "windows",
+		"Leader t": "toggles"
+	},
+
+	"map": {
+		// Normal mode, wherever you are.
+		"normal": {
+			"C-n": { "run": ["pi:pi.coding.hide-sidebar", "pi:pi.coding.show-sidebar"], "label": "Sidebar" },
+			"H": "session.previous",
+			"L": "session.next",
+
+			"Leader q": { "run": "pi:pi.layout.close", "label": "Close the pane" },
+			"Leader ;": { "run": ["pi:pi.terminals.open", "pi:pi.terminals.new"], "label": "Terminal" },
+			"Leader e": "rail.focus",
+			"Leader h": { "run": "pi:pi.chrome.home", "label": "Home" },
+			"Leader 1": { "run": "pi:pi.layout.tab=1", "label": "Tab 1" },
+			"Leader 2": { "run": "pi:pi.layout.tab=2", "label": "Tab 2" },
+			"Leader 3": { "run": "pi:pi.layout.tab=3", "label": "Tab 3" },
+
+			"Leader a a": { "run": "pi:pi.sessions.switch", "label": "Switch session" },
+			"Leader a n": { "run": "pi:pi.coding.new-session", "label": "New session" },
+			"Leader a j": "session.next",
+			"Leader a k": "session.previous",
+			"Leader a d": { "run": "pi:pi.sessions.archive", "label": "Archive this session" },
+			"Leader a r": { "run": "pi:pi.sessions.rename", "label": "Rename this session" },
+			"Leader a u": { "run": "pi:pi.coding.open-inbox", "label": "Inbox: what wants you" },
+			"Leader a l": { "run": ["pi:pi.coding.hide-sidebar", "pi:pi.coding.show-sidebar"], "label": "Sidebar" },
+			"Leader a m": { "run": "pi:pi.providers.change-model", "label": "Model" },
+			"Leader a t": { "run": "pi:pi.providers.thinking-level", "label": "Thinking level" },
+			"Leader a c": { "run": "pi:pi.transcript.compact", "label": "Compact the context" },
+
+			"Leader f f": { "run": "pi:pi.files.browse", "label": "Files" },
+
+			"Leader w v": { "run": "pi:pi.layout.split-right", "label": "Split to the right" },
+			"Leader w s": { "run": "pi:pi.layout.split-down", "label": "Split down" },
+			"Leader w q": { "run": "pi:pi.layout.close", "label": "Close the pane" },
+			"Leader w z": { "run": "pi:pi.layout.zoom", "label": "Zoom the pane" },
+			"Leader w h": { "run": "pi:pi.layout.move-left", "label": "Move it left" },
+			"Leader w j": { "run": "pi:pi.layout.move-down", "label": "Move it down" },
+			"Leader w k": { "run": "pi:pi.layout.move-up", "label": "Move it up" },
+			"Leader w l": { "run": "pi:pi.layout.move-right", "label": "Move it right" },
+
+			"Leader t h": { "run": "pi:pi.chrome.theme", "label": "Theme" },
+			"Leader t d": { "run": "pi:pi.transcript.detail", "label": "Detail level" }
+		}
+	}
+}

@@ -1,0 +1,147 @@
+/*
+ * The cursor: what is under it, inverted, so the letter is the page's own. By blending, not `backdrop-filter`, which
+ * draws nothing in the Mac app's WebKit.
+ */
+.block {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	pointer-events: none;
+	overflow-anchor: none;
+	background: #fff;
+	mix-blend-mode: difference;
+}
+
+/*
+ * What the block inverts besides the letter: a scroller is painted apart from the page behind it, and the block sees only
+ * what is painted there. The page's own colour, so it looks as it did; without it the block is white on a light page.
+ */
+:has(> .block) {
+	background-color: var(--semantic-color-background-canvas);
+}
+
+.block[hidden] {
+	display: none;
+}
+
+/* The block shows where the keyboard is: no ring around a whole pane. */
+[data-sudoish-vim-on] :is([data-pane-body], [data-transcript-scroller]):focus-visible {
+	outline: none;
+}
+
+.mode {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--semantic-typography-code-primary-font-family);
+	font-size: 11px;
+	line-height: 16px;
+	white-space: nowrap;
+	color: var(--semantic-color-text-secondary, inherit);
+}
+
+.name {
+	padding: 1px 6px;
+	border-radius: 3px;
+	color: var(--semantic-color-text-primary);
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.name[data-mode="insert"] {
+	color: var(--semantic-color-text-message-sender-3);
+}
+
+.name[data-mode="visual"] {
+	color: var(--semantic-color-text-message-sender-5);
+}
+
+.name[data-mode="terminal"] {
+	color: var(--semantic-color-text-message-sender-2);
+}
+
+.corner {
+	position: fixed;
+	right: 16px;
+	bottom: 12px;
+	z-index: 1000;
+	pointer-events: none;
+}
+
+.keys {
+	position: fixed;
+	left: 50%;
+	bottom: 60px;
+	z-index: 1001;
+	transform: translateX(-50%);
+	display: grid;
+	grid-template-columns: repeat(3, auto);
+	gap: 4px 28px;
+	max-height: 70vh;
+	overflow: hidden;
+	margin: 0;
+	padding: 12px 18px;
+	list-style: none;
+	pointer-events: none;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--semantic-color-text-primary);
+	background: var(--semantic-color-background-primary, Canvas);
+	border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+	border-radius: 8px;
+	box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
+}
+
+.keys li {
+	display: flex;
+	gap: 10px;
+	white-space: nowrap;
+}
+
+.keys kbd {
+	min-width: 3.2em;
+	text-align: right;
+	font-family: var(--semantic-typography-code-primary-font-family);
+	color: var(--semantic-color-text-link);
+}
+
+.keys [data-more] {
+	opacity: 0.7;
+}
+
+.keys code {
+	margin-left: auto;
+	font-family: var(--semantic-typography-code-primary-font-family);
+	font-size: 11px;
+	opacity: 0.55;
+}
+
+.keys[data-help] {
+	grid-template-columns: repeat(2, auto);
+	overflow: auto;
+	pointer-events: auto;
+}
+
+.problems {
+	padding: 1px 6px;
+	font: inherit;
+	color: var(--semantic-color-text-negative, #d33);
+	background: color-mix(in srgb, currentColor 12%, transparent);
+	border: 0;
+	border-radius: 3px;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+.link {
+	position: fixed;
+	z-index: 1002;
+	padding: 0 4px;
+	pointer-events: none;
+	font: 700 11px / 15px var(--semantic-typography-code-primary-font-family);
+	text-transform: uppercase;
+	color: #1b1b1b;
+	background: #ffd84d;
+	border: 1px solid #b8921a;
+	border-radius: 3px;
+}

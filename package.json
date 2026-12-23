@@ -1,0 +1,32 @@
+{
+	"name": "pi-roam-vim",
+	"version": "0.1.0",
+	"description": "Vim keys for Pi Roam: normal, insert and visual mode, your own keymap",
+	"private": true,
+	"license": "MIT",
+	"repository": "github:sudoish/pi-vim",
+	"keywords": [
+		"pi-roam",
+		"pi-roam-plugin",
+		"vim",
+		"keyboard"
+	],
+	"type": "module",
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.5",
+		"@earendil-works/pi-roam": "1.11.0",
+		"@types/node": "22.19.19",
+		"typescript": "7.1.1-rc"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\""
+	}
+}
