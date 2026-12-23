@@ -1,29 +1,61 @@
-# Vim keys
+# Vim keys for Pi Roam
 
 Normal, insert and visual mode for [Pi Roam](https://github.com/earendil-works/pi): a real cursor in conversations and
-files, panes and sessions by keyboard, link hints, and a leader key over every command of Pi and its plugins.
+files, panes and sessions by keyboard, hints to press anything on screen, and your own keys over every command.
 
-![The leader's keys](docs/leader.png)
+![A leader menu, from the author's own keys](docs/leader.png)
 
-## Install
+*The menu behind Space, with [the author's keys](examples/sudoish.jsonc).*
+
+## Get started
+
+**1. Install it.** In Pi, press Cmd+K (Ctrl+K on Windows and Linux), open **Plugins**, press **Add plugin** and paste:
+
+```text
+https://github.com/sudoish/pi-vim
+```
+
+Or in a terminal, where you have the `pi-roam` command (the Mac app doesn't add it):
 
 ```sh
 pi-roam plugin install git:github.com/sudoish/pi-vim
 ```
 
-Or **Add plugin** on the Plugins page, with this repository's address. It needs Pi Roam 1.10 or newer; every change is
-tested on a real Pi in WebKit (the Mac app's engine) and Chromium.
+**2. Turn it on.** Press Cmd+K, open **Vim settings…** and pick **Create my settings file…**. That turns Vim keys on and
+writes a short file with a word on each setting.
 
-Like any Pi plugin it runs with your Pi's rights. It reads one file, `sudoish.vim.json`, writes it only when you ask, and
-sends nothing anywhere.
+**3. Try it.** Press `Esc`, then `j` and `k`. `i` goes back to typing, `Space` shows your menu, `f` labels everything you
+can press, and `?` lists every key you have.
 
-Then press Cmd+K (Ctrl+K) and pick **Vim settings…**, **Create my settings file…**: that turns Vim keys on and gives you a
-short file to make your own. Without a file, **Turn Vim keys on or off** does it with the plugin's own keys.
+**Turn it off** any time with **Turn Vim keys on or off** in Cmd+K, which always works; it counts for you, on this device.
+To remove it, use the Plugins page; your settings file stays until you delete it.
+
+It needs Pi Roam 1.10 or newer. Every change is tested on a real Pi in WebKit (the Mac app's engine) and Chromium, on
+Linux; the author uses it on a Mac. Nobody has tried it on Windows yet: [say how it goes](https://github.com/sudoish/pi-vim/issues).
+
+## The keys you start with
+
+| Where | Keys |
+| --- | --- |
+| **In a text** | `h j k l`, `w b e`, `0 ^ $`, `gg G`, `( )` by paragraph, `{ }` by message, counts such as `5j`. `Enter` opens the link or file under the cursor, `yy` copies the paragraph |
+| **Scrolling** | `C-d C-u` half a page, `C-f C-b` a page, `C-e C-y` a little |
+| **Selecting** | `v` and `V`, or the mouse. `y` copies, `c` or `q` quotes it into your message, `o` swaps ends, `Esc` stops |
+| **Writing** | `i`, `a` or `A`; `Esc` or `C-[` goes back. `Esc` never stops the agent, `C-c` in normal mode does |
+| **Moving around** | `C-h C-j C-k C-l` between panes, the sidebar and your message; `g t` and `g T` for tabs |
+| **Anything else** | `f` labels everything you can press; `:` or `Space Space` opens the command menu; `?` shows every key |
+| **Sidebar, files** | `j k` move, `Enter`, `l` or `o` open; in the file tree `h l` fold |
+| **Menus** | `C-j C-k` or `C-n C-p` move |
+| **Terminal** | Every key is the shell's; `C-\ C-n` leaves, as in Neovim |
+
+`C-` is Ctrl. **On Windows and Linux** Ctrl is the browser's, so there `C-h C-j C-k C-l`, `C-n C-p`, `C-f C-b` and `C-c` are
+Alt's instead: `A-h` goes left, `A-c` stops the agent.
+
+![Everything you can press, labelled](docs/hints.png)
 
 ## Your own keys
 
-They live in `sudoish.vim.json`, in your Pi's config folder (`~/.config/pi/server/default/` for the default Pi), so
-updates never touch them. Comments are fine, and saving applies it at once:
+They live in `sudoish.vim.json` in your Pi's config folder: `~/.config/pi/server/default/` on a Mac, and **Create my
+settings file…** says where it is. Saving applies it at once, updates never touch it, and comments are fine:
 
 ```jsonc
 {
@@ -33,74 +65,67 @@ updates never touch them. Comments are fine, and saving applies it at once:
 	"map": {
 		"normal": {
 			"H": "session.previous",
+			"L": "session.next",
 			"Leader g h": { "run": "pi:pi.chrome.home", "label": "Go home" },
 			"C-n": { "run": ["pi:pi.coding.hide-sidebar", "pi:pi.coding.show-sidebar"], "label": "Sidebar" }
 		}
 	},
 	"groups": { "Leader g": "go" },
-	"unmap": { "normal": ["C-c"] }
+	"unmap": { "normal": ["C-e", "C-y"] }
 }
 ```
 
-| Setting | What it does |
-| --- | --- |
-| `enabled` | On for everyone on this Pi who hasn't used **Turn Vim keys on or off** themselves |
-| `leader` | The key `Leader` stands for (`"Space"`) |
-| `insertEscape` | Two characters that leave insert mode typed quickly, or `null` (`null`) |
-| `map` | Your keys by context; they win over the plugin's |
-| `groups` | What the hints call the keys behind a prefix |
-| `unmap` | Keys of the plugin to take away, by context |
-| `defaults` | `false` for none of the plugin's keys (`true`) |
+| Setting | What it does | Without it |
+| --- | --- | --- |
+| `enabled` | Turns Vim keys on for everyone on this Pi, on computers, who hasn't chosen themselves | off |
+| `leader` | The key `Leader` stands for | `"Space"` |
+| `insertEscape` | Two characters that leave insert mode when typed quickly | none |
+| `map` | Your keys, by context; they win over the plugin's | |
+| `groups` | Names for the menu's groups | |
+| `unmap` | Keys of the plugin you don't want, by context | |
+| `defaults` | `false` drops all of the plugin's keys | `true` |
 
-- **Keys** are written as you press them, a space between them: `j`, `G`, `g g`, `C-d` (Ctrl), `A-x` (Alt), `Leader a n`,
-  `Space`, `Enter`, `Esc`, `F5`. Cmd is never read, and Ctrl+K off a Mac stays Pi's too, so the command menu always opens.
-- **What a key runs** is an action of this plugin (`session.next`) or any command of Pi or a plugin (`pi:` and its id). A
+- **Keys** are written as you press them, a space between them: `j`, `G`, `g g`, `C-d` (Ctrl), `A-x` (Alt, a Mac's Option),
+  `Leader a n`, `Space`, `Enter`, `Esc`, `F5`. Cmd is never read.
+- **A key runs** one of the plugin's actions (`session.next`) or any command of Pi or another plugin: `pi:` and its id. A
   list runs the first that works where you are, and `pi:pi.layout.tab=2` hands a command a number.
-- **Finding names:** Cmd+K, **Vim settings…**, **Actions and commands you can bind…** lists them all; picking one copies
-  it. `?` in normal mode shows the keys you have now, with theirs.
-- **Mistakes** are left out and the rest applies. The mode's label says so, with a way out ("did you mean…"), and so does
-  `pi-roam config check`.
-- The file is the Pi's: everyone who signs in to it has the same keys, each turning them on or off for themselves.
+- **To find a name**, press Cmd+K, **Vim settings…**, **Actions and commands you can bind…**. Picking one copies it.
+- **A mistake** is left out and the rest applies. A red label beside the mode says what is wrong (*did you mean
+  "session.previous"?*), and so does `pi-roam config check`.
+- Everyone who signs in to your Pi shares the file, and each turns Vim keys on or off for themselves.
 
-Examples: [`examples/sudoish.jsonc`](examples/sudoish.jsonc), the author's own Neovim-like layout with everything behind
-Space. Send yours as `examples/<you>.jsonc`.
+To start from a whole layout, copy [`examples/sudoish.jsonc`](examples/sudoish.jsonc) into your file. Yours is welcome there.
 
-### Contexts
+<details>
+<summary>Contexts: where a key works</summary>
 
 | Context | When |
 | --- | --- |
 | `normal` | Normal mode, anywhere |
-| `text` | The cursor is in a conversation or a file |
-| `visual` | A selection is under way |
-| `rail`, `tree` | The sidebar, the file tree has the keyboard |
-| `insert` | Typing |
-| `any` | Normal mode and typing |
-| `overlay`, `sheet` | A menu or list is open; a dialog |
+| `text` | The cursor is in a conversation, a file or a run's steps |
+| `visual` | Something is selected |
+| `rail`, `tree` | The sidebar or the file tree has the keyboard |
+| `insert` | You are typing |
+| `any` | Normal mode, and typing |
+| `overlay`, `sheet` | A menu or a list is open; a dialog |
 | `terminal` | A terminal has the keyboard |
 
-Where you type (`insert`, `any`, `overlay`, `terminal`) a key has to begin with Ctrl, Alt or a named key such as `Esc`.
+Where you type (`insert`, `any`, `overlay`, `terminal`) a key has to begin with Ctrl, Alt or a named key such as `Esc`, or
+you could no longer write that letter.
 
-## The plugin's own keys
+</details>
 
-![Everything pressable, labelled](docs/hints.png)
+## Good to know
 
-- **Text:** `h j k l w b e 0 ^ $`, `( )` by paragraph, `{ }` by message, `gg G`, `C-d C-u C-f C-b C-e C-y`, counts
-  (`5j`), `Enter` opens what is under the cursor, `yy` copies the paragraph.
-- **Visual:** `v`, `V`; `y` copies, `q` or `c` quotes into your message, `o` swaps ends.
-- **Insert:** `i a A`; `Esc` or `C-[` goes back. Esc never stops the agent; `C-c` in normal mode does.
-- **Around:** `C-h C-j C-k C-l` between panes, sidebar and composer; `gt gT` tabs; `f` labels everything pressable; `:` or
-  `Leader Leader` the command menu; `?` every key here.
-- **File tree:** `j k h l`, `Enter` or `o` opens. **Menus:** `C-j C-k`, `C-n C-p`.
-- **Terminal:** every key is the shell's; `C-\ C-n` leaves, as in Neovim.
-- **On Windows and Linux** Ctrl is the browser's, so `C-h C-j C-k C-l`, `C-n C-p`, `C-f C-b` and `C-c` are Alt's there:
-  `A-h` to the left, `A-c` stops the agent.
-
-## What to know
-
-- Vim motions work on what you read, not yet inside the composer or Pi's text editor. There is no `/` search yet.
-- An embedded page (a widget) keeps the keyboard until you click out of it.
-- It listens to keys on the window, which Pi's guide asks plugins not to do (`engine.ts` says why), and finds panes and
-  rows by Pi's own markup (`page.ts`), so a Pi release may break a part of it until an update.
+- **What it can do:** like every Pi plugin, its code runs with your Pi's rights and sees the page. It reads one file,
+  `sudoish.vim.json`, writes it only when you pick **Create my settings file…**, and sends nothing anywhere. It has no
+  dependencies.
+- Vim motions work on what you read, not yet inside your message or Pi's text editor, and there is no `/` search yet.
+- An embedded page (a widget) keeps the keyboard until you click outside it.
+- On a drawing board, Space is your leader, not the hand that moves the board.
+- **It may break with a Pi update.** It listens to keys on the whole window, which Pi's guide asks plugins not to do
+  (`engine.ts` says why), and finds panes and rows by Pi's own markup (`page.ts`). A weekly test against the newest Pi
+  tells when it does.
 
 ## Working on it
 
@@ -108,11 +133,11 @@ Where you type (`insert`, `any`, `overlay`, `terminal`) a key has to begin with 
 npm install --ignore-scripts
 npm run check && npm test
 npx playwright install webkit chromium-headless-shell   # once
-npm run test:browser       # on a throwaway Pi, with a model that needs no account
-pi-roam plugin install .   # into your own Pi; then Apply after each change
+npm run test:browser   # on a throwaway Pi, with a model that needs no account
 ```
 
-`keymap.ts` holds the plugin's keys and actions, `config.ts` reads a settings file, `cursor.ts` moves in a text, and
-`page.ts` is every place the plugin looks for in Pi's pages. Bugs, ideas and your own layout for `examples/` are welcome.
+To try your copy, add its folder on the Plugins page, and press **Apply** after each change. `keymap.ts` holds the
+plugin's keys and actions, `config.ts` reads a settings file, `cursor.ts` moves in a text, and `page.ts` is everything the
+plugin looks for in Pi's pages.
 
-MIT
+[MIT](LICENSE)

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { configOf } from "../config.ts";
 import type { When } from "../keymap.ts";
-import { countWith, hintLabels, hintsAfter, matchKeys, tokenOf } from "../keys.ts";
+import { countWith, hintLabels, hintsAfter, matchKeys, repeats, tokenOf } from "../keys.ts";
 
-const press = (key: string, held: Partial<Record<"ctrlKey" | "metaKey" | "altKey", boolean>> = {}) =>
-	tokenOf({ key, ctrlKey: false, metaKey: false, altKey: false, ...held });
+const press = (key: string, held: Partial<Parameters<typeof tokenOf>[0]> = {}) =>
+	tokenOf({ key, code: "", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...held });
 
 const TEXT: When[] = ["text", "normal", "any"];
 const run = (raw: unknown, contexts: When[], typed: string) => {
@@ -19,6 +19,22 @@ it("names presses, and never reads Cmd", () => {
 	assert.equal(press("D", { ctrlKey: true }), "C-d");
 	assert.equal(press("k", { metaKey: true }), null);
 	assert.equal(press("Shift"), null);
+});
+
+it("reads the key under a Mac's Option, whatever that types", () => {
+	assert.equal(press("≈", { altKey: true, code: "KeyX" }), "A-x");
+	assert.equal(press("Dead", { altKey: true, code: "KeyN" }), "A-n");
+	assert.equal(press("˛", { altKey: true, shiftKey: true, code: "KeyX" }), "A-X");
+	assert.equal(press("x", { altKey: true, code: "KeyX" }), "A-x");
+	assert.equal(press("Dead"), null);
+	assert.equal(press("@", { altKey: true, ctrlKey: true, code: "KeyQ" }), null, "AltGr types");
+});
+
+it("lets a held key move, and do nothing else again", () => {
+	for (const action of ["cursor.down", "cursor.wordNext", "scroll.down", "rail.up", "list.down"] as const)
+		assert.ok(repeats(action), action);
+	for (const action of ["pi:pi.layout.close", "session.next", "copy.line", "visual.quote", "list.open"] as const)
+		assert.ok(!repeats(action), action);
 });
 
 it("runs the most specific context's binding, and waits for a longer one", () => {

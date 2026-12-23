@@ -64,7 +64,8 @@ function keyOf(written: string, leader: string): Read<string> {
 	if (written.toLowerCase() === "leader") return { value: leader };
 	const held = /^(C|A|Ctrl|Alt)[-+](.+)$/i.exec(written);
 	const key = held?.[2] ?? written;
-	const token = [...key].length === 1 ? key : NAMED[key.toLowerCase()];
+	const name = key.toLowerCase();
+	const token = [...key].length === 1 ? key : Object.hasOwn(NAMED, name) ? NAMED[name] : undefined;
 	if (token === undefined) {
 		if (/^(M|D|Cmd|Meta|Super)[-+]./i.test(written))
 			return { why: `"${written}": Cmd keys stay Pi's, so Cmd+K always works` };

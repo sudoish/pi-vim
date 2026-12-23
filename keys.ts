@@ -2,7 +2,7 @@
 
 import type { Action, Groups, Keymap, When } from "./keymap.ts";
 
-type KeyLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">;
+type KeyLike = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
 
 const NAMES: Readonly<Record<string, string>> = { " ": "SPC", Escape: "Esc" };
 const NOT_KEYS: ReadonlySet<string> = new Set([
@@ -18,11 +18,28 @@ const NOT_KEYS: ReadonlySet<string> = new Set([
 
 /** A press as `keymap.ts` writes it; `null` for what is never read: a modifier alone, Cmd, Ctrl with Alt (AltGr). */
 export function tokenOf(event: KeyLike): string | null {
-	if (event.metaKey || (event.ctrlKey && event.altKey) || NOT_KEYS.has(event.key)) return null;
+	if (event.metaKey || (event.ctrlKey && event.altKey)) return null;
+	if (event.altKey) {
+		const typed = underOption(event);
+		if (typed !== undefined) return `A-${typed}`;
+	}
+	if (NOT_KEYS.has(event.key)) return null;
 	const name = NAMES[event.key] ?? event.key;
 	if (event.ctrlKey) return `C-${name.length === 1 ? name.toLowerCase() : name}`;
 	return event.altKey ? `A-${name}` : name;
 }
+
+/** The key under a Mac's Option, which types a character of its own (Option+X is `≈`, Option+N a dead key). */
+function underOption(event: KeyLike): string | undefined {
+	if (event.key !== "Dead" && !/^[^\x20-\x7e]$/u.test(event.key)) return undefined;
+	const letter = /^Key([A-Z])$/.exec(event.code)?.[1];
+	if (letter !== undefined) return event.shiftKey ? letter : letter.toLowerCase();
+	return /^Digit(\d)$/.exec(event.code)?.[1];
+}
+
+/** Whether a held key runs `action` again: moving does, anything done once does not (a pane closed, then the next). */
+export const repeats = (action: Action): boolean =>
+	/^(cursor\.(left|right|up|down|word|block|message)|scroll\.|(list|rail)\.(down|up)$)/.test(action);
 
 export type Match =
 	| { readonly kind: "run"; readonly action: Action; readonly label: string }

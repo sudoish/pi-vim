@@ -141,6 +141,8 @@ export const DEFAULTS: Keymap = {
 	visual: [
 		["Esc", "visual.cancel", "Stop selecting"],
 		["C-[", "visual.cancel", "Stop selecting"],
+		// As in Vim; stopping the agent takes a second one.
+		["C-c", "visual.cancel", "Stop selecting"],
 		["v", "visual.chars", "Select characters"],
 		["V", "visual.lines", "Select lines"],
 		["o", "visual.swap", "Other end"],

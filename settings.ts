@@ -16,6 +16,8 @@ const Enabled = vimWeb.pageSlot<boolean | null>("enabled", {
 	stored: { version: 1, schema: nullable(bool()) },
 });
 const PART = "page";
+/** A mouse or a trackpad: a computer, not a phone. */
+const POINTER = "(any-pointer: fine)";
 const READ = ["content", "unreadable"] as const;
 const PARAMS = {};
 
@@ -66,6 +68,7 @@ export function useSettings(): Settings {
 		[unreadable, config, commands],
 	);
 	// Before the file is here nothing starts, or a press would find the plugin's keys where the person has their own.
-	const enabled = hold.kind !== "loading" && (chosen ?? config.enabled ?? false);
+	// The file turns them on for everyone, but not on a phone, where they would only take room: there one chooses.
+	const enabled = hold.kind !== "loading" && (chosen ?? (config.enabled === true && matchMedia(POINTER).matches));
 	return { config, problems, enabled, setEnabled: setChosen };
 }

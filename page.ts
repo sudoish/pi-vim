@@ -6,8 +6,8 @@ import type { When } from "./keymap.ts";
 const AT = {
 	pane: "[data-pane-body]",
 	focusedPane: "[data-pane-group][data-focused] [data-pane-body]",
-	/** A pane's text for Select all: a transcript, a document, a file, a diff. */
-	text: "[data-selectable]",
+	/** A pane's text: what Select all takes (a transcript, a document, a file, a diff), a Markdown file, a run's steps. */
+	text: "[data-selectable], [data-files-markdown], [data-transcript-steps]",
 	composer: "[data-message]",
 	suggestions: "[data-suggestions]",
 	terminal: "[data-terminal-input]",
@@ -16,6 +16,8 @@ const AT = {
 	sessionRow: '[data-coding-item-of="session"] a[data-coding-row]',
 	tree: "[data-files-rows]",
 	treeItem: "[data-files-rows] [data-files-entry]",
+	/** Where Pi records a key for its own shortcuts: every press is the new key. */
+	recorder: '[data-key-field], [data-keys-search="keys"]',
 	overlay: '[data-command-scope="overlay"]',
 	list: '[role="menu"], [role="listbox"], [role="combobox"]',
 	message: "[data-row-key]",
@@ -48,6 +50,10 @@ export const isComposer = (element: Element | null): boolean => element?.closest
 export const inRail = (element: Element | null): boolean => element?.closest(AT.rail) != null;
 export const suggesting = (): boolean => shown(document.querySelector(AT.suggestions));
 
+/** Whether a control of the page has the keyboard, which Enter presses: not a row the rail's or the tree's keys open. */
+export const isControl = (element: Element | null): boolean =>
+	element?.matches(AT.pressable) === true && !element.matches(`${AT.railRow}, ${AT.treeItem}`) && !isTyping(element);
+
 /** The topmost open popup or sheet. */
 export const overlay = (): HTMLElement | undefined =>
 	[...document.querySelectorAll<HTMLElement>(AT.overlay)].filter(shown).at(-1);
@@ -64,6 +70,7 @@ export function modeAt(element: Element | null, selecting: boolean): Mode {
 /** The contexts in force for a press at `element`, the most specific first. */
 export function contextsAt(element: Element | null, selecting: boolean): readonly When[] {
 	if (isTerminal(element)) return ["terminal"];
+	if (element?.closest(AT.recorder) != null) return [];
 	const open = overlay();
 	if (open !== undefined) {
 		const list = element?.closest(AT.list) != null || open.matches(AT.list);

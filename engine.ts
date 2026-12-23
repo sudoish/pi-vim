@@ -3,15 +3,16 @@
 //
 // Pi's guide asks plugins for no `keydown` listener on the window, as its dispatcher is the one. This is the deliberate
 // exception: the dispatcher knows two-step keys and no modes, counts or keys read before a field gets them. What it
-// keeps of the rule: a key it doesn't use goes on untouched, Cmd (and Ctrl+K off a Mac) is never read, and commands run through Pi's own
-// `commandsAt` and `runCommand`, so scopes, grants and failure notices are Pi's.
+// keeps of the rule: a key it doesn't use goes on untouched, Cmd (and Ctrl+K off a Mac) is never read, a held key runs no
+// command twice, and commands run through Pi's own `commandsAt` and `runCommand`, so scopes, grants and failure notices
+// are Pi's.
 
 import { appleDevice, type CommandMenuValue, commandsAt, runCommand } from "@earendil-works/pi-roam/v1/web/kit";
 import type { Config } from "./config.ts";
 import { TextCursor } from "./cursor.ts";
 import { type LinkHint, linkHints, press } from "./hints.ts";
 import { ACTIONS, type Action, type Own, type When } from "./keymap.ts";
-import { countWith, type Hint, hintsAfter, matchKeys, tokenOf } from "./keys.ts";
+import { countWith, type Hint, hintsAfter, matchKeys, repeats, tokenOf } from "./keys.ts";
 import {
 	contextsAt,
 	enterTree,
@@ -21,6 +22,7 @@ import {
 	inRail,
 	isActiveRow,
 	isComposer,
+	isControl,
 	isTerminal,
 	isTyping,
 	type Mode,
@@ -115,6 +117,8 @@ export function startVim({ menu, config }: VimHost): () => void {
 	let stayNormalUntil = 0;
 	let escapeFrom = 0;
 	let overlaid = false;
+	/** Whether a pointer is down: what it is selecting is its own until it is let go. */
+	let pointing = false;
 
 	const later = (run: () => void, ms: number) => {
 		const timer = setTimeout(() => {
@@ -136,6 +140,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 		const at = focused();
 		const mode = modeAt(at, cursor.selecting !== undefined);
 		setState({ mode });
+		if (pointing) return;
 		if ((mode === "normal" || mode === "visual") && !inRail(at) && overlay() === undefined) cursor.show();
 		else cursor.hide();
 	};
@@ -347,6 +352,8 @@ export function startVim({ menu, config }: VimHost): () => void {
 		const parts = action.split("|");
 		const done = isOwn(action) ? own[action](n) : pi(...parts.map((part) => part.slice("pi:".length)));
 		if (!done) showNote(`Not here: ${label === "" ? action : label}`);
+		// Moving in the text takes the keyboard back from a button pressed before, or Enter would press that again.
+		if (/^(cursor|visual)\./.test(action) && action !== "cursor.press" && isControl(focused())) focusPane();
 		sync();
 	};
 
@@ -391,6 +398,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 
 	const pressed = (event: KeyboardEvent) => {
 		if (event.isComposing || event.keyCode === 229 || !event.isTrusted) return;
+		pointing = false;
 		const read = tokenOf(event);
 		// Pi's command menu, the way out of anything, is Ctrl+K off a Mac; in a terminal it is the shell's.
 		const menuKey = read === "C-k" && !appleDevice() && !isTerminal(focused());
@@ -417,14 +425,19 @@ export function startVim({ menu, config }: VimHost): () => void {
 			}
 			if (typing && suggesting()) return;
 			// A field of the page may use Esc itself (a rename puts the old name back): then leave it if it stays.
-			if (contexts[0] === "insert" && !isComposer(at) && at?.closest(".cm-content") == null) {
+			const leaves = matchKeys(config().keymaps, contexts, token);
+			const bound = leaves.kind === "run" && leaves.action === "mode.normal";
+			if (bound && contexts[0] === "insert" && !isComposer(at) && at?.closest(".cm-content") == null) {
 				later(() => {
 					if (!event.defaultPrevented && focused() === at) toNormal();
 				}, 0);
 				return;
 			}
 		}
-		if (!typing && !isTerminal(at) && typed === "") {
+		if (token === "Enter" && typed === "" && isControl(at)) return;
+		// A held key adds nothing to a run: Space held is not Space twice.
+		if (event.repeat && typed !== "") return take(event);
+		if (contexts.includes("normal") && typed === "") {
 			const next = countWith(count, token);
 			if (next !== undefined) {
 				take(event);
@@ -450,6 +463,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 			return;
 		}
 		take(event);
+		if (event.repeat && !repeats(match.action)) return;
 		run(match.action, match.label, n);
 	};
 
@@ -473,6 +487,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 	window.addEventListener(
 		"pointerdown",
 		() => {
+			pointing = true;
 			stayNormalUntil = 0;
 			setState({ links: IDLE.links });
 			endRun();
@@ -482,11 +497,19 @@ export function startVim({ menu, config }: VimHost): () => void {
 	window.addEventListener(
 		"pointerup",
 		(event) => {
+			pointing = false;
 			if (!event.isTrusted) return;
 			later(() => {
 				if (!isTyping(focused())) cursor.adopt();
 				sync();
 			}, 0);
+		},
+		on,
+	);
+	window.addEventListener(
+		"pointercancel",
+		() => {
+			pointing = false;
 		},
 		on,
 	);
