@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as playwright from "playwright";
+import { chromium, webkit } from "playwright";
 
 const PLUGIN = fileURLToPath(new URL("../../", import.meta.url));
 /** Which Pi Roam: the one of `devDependencies`, or another's `dist/pi-roam.js`. */
@@ -112,7 +112,7 @@ export async function startWorld() {
 		cli,
 		/** A page signed in as the owner; `pc`: it takes itself to be on Windows. */
 		open: async (engine, { pc = false, ...options } = {}) => {
-			const browser = await playwright[engine].launch();
+			const browser = await (engine === "webkit" ? webkit : chromium).launch();
 			const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
 			if (pc)
 				await context.addInitScript(() => {
