@@ -28,5 +28,8 @@ jobs:
         run: npm install --ignore-scripts --no-save @earendil-works/pi-roam@latest
       - run: npm run check
       - run: npm test
-      - run: npx playwright install --with-deps webkit chromium-headless-shell
+      - name: Browsers (a download that hangs is tried again)
+        run: |
+          install="npx playwright install --with-deps webkit chromium-headless-shell"
+          timeout 240 $install || timeout 240 $install
       - run: npm run test:browser
