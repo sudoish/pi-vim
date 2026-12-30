@@ -157,6 +157,23 @@ async function run(engine, pc) {
 			console.log(`  ✖ ${name}: ${key} goes from end to end\n    stopped on ${JSON.stringify(line)}`);
 		}
 	}
+	// A low window, so that there is text enough above and below to centre a line.
+	await page.setViewportSize({ width: 1280, height: 420 });
+	await press("g", "g", ")", ")", ")", "z", "z");
+	await page.waitForTimeout(300);
+	const off = await page.evaluate(() => {
+		const middle = (selector) => {
+			const { top, bottom } = document.querySelector(selector).getBoundingClientRect();
+			return (top + bottom) / 2;
+		};
+		return Math.abs(middle("[data-sudoish-vim-cursor]") - middle("[data-transcript-scroller]"));
+	});
+	checks++;
+	if (off > 2) {
+		failures++;
+		console.log(`  ✖ ${name}: zz centres the cursor's line\n    ${off} px off`);
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.mouse.move(700, 300);
 	await page.mouse.wheel(0, 120);
 	await check("the cursor scrolls with its letter", ({ off }) => off === undefined || off < 1);

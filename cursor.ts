@@ -179,6 +179,16 @@ export class TextCursor {
 		scroller?.scrollTo({ top: which === "first" ? 0 : scroller.scrollHeight });
 	}
 
+	/** `zz`: scrolls the cursor's line to the middle of the view, as far as the text goes; the cursor stays on it. */
+	center(): void {
+		const region = this.#region();
+		const scroller = region === null ? null : scrollerOf(region);
+		const at = this.#at();
+		const box = at === undefined ? undefined : boxOf(at);
+		if (scroller === null || box === undefined) return;
+		scroller.scrollBy({ top: middle(box) - middle(scroller.getBoundingClientRect()), behavior: "instant" });
+	}
+
 	/** Scrolls, the cursor going as far down the text as the text went up, as Vim's Ctrl+D does. */
 	scroll(by: (height: number) => number): void {
 		this.#drawn = false;

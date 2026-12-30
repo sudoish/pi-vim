@@ -95,3 +95,9 @@ it("moves among choices, and keeps letters for who types", () => {
 	assert.equal(run({}, ["field", "overlay"], "C-j"), "control.next");
 	assert.ok(repeats("control.next") && !repeats("control.press"));
 });
+
+it("centres the view with zz, in a text and while selecting", () => {
+	assert.equal(run(undefined, TEXT, "z"), "pending");
+	assert.equal(run(undefined, TEXT, "z z"), "cursor.center");
+	assert.equal(run(undefined, ["visual", ...TEXT], "z z"), "cursor.center");
+});

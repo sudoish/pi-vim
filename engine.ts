@@ -611,6 +611,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 		"cursor.messageBack": times(() => cursor.part("backward", "message")),
 		"cursor.top": did(() => cursor.edge("first")),
 		"cursor.bottom": did(() => cursor.edge("last")),
+		"cursor.center": did(() => cursor.center()),
 		"cursor.press": () => {
 			const target = cursor.pressable();
 			if (target !== undefined) {

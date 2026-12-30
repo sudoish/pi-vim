@@ -94,6 +94,7 @@ export const ACTIONS = {
 	"cursor.messageBack": "Previous message",
 	"cursor.top": "Top",
 	"cursor.bottom": "Bottom",
+	"cursor.center": "Centre the view on the cursor",
 	"cursor.press": "Open what is under the cursor",
 	"scroll.down": "Scroll down",
 	"scroll.up": "Scroll up",
@@ -120,7 +121,7 @@ export type Keymap = Readonly<Record<When, readonly Binding[]>>;
 
 /** What a run of keys is about, for the hints, by the keys typed so far. */
 export type Groups = Readonly<Record<string, string>>;
-export const GROUPS: Groups = { Leader: "leader", g: "go to", y: "copy" };
+export const GROUPS: Groups = { Leader: "leader", g: "go to", y: "copy", z: "view" };
 
 /** Among the controls of a dialog or a request. */
 const CONTROLS: readonly Binding[] = [
@@ -244,6 +245,7 @@ export const DEFAULTS: Keymap = {
 		["{", "cursor.messageBack", "Previous message"],
 		["g g", "cursor.top", "Top"],
 		["G", "cursor.bottom", "Bottom"],
+		["z z", "cursor.center", "Centre the view on the cursor"],
 		["Enter", "cursor.press", "Open what is under the cursor"],
 		["v", "visual.chars", "Select characters"],
 		["V", "visual.lines", "Select lines"],

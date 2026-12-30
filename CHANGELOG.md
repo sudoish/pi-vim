@@ -5,6 +5,7 @@
 - Answer the agent by keyboard: `j` and `k` walk onto a question or an approval, or `g r` goes there; `j k h l`, `gg` and
   `G` move between its choices, `Space` picks, `Enter` sends or presses, `i` writes in its field.
 - The same keys move between the controls of a dialog. `j` and `k` scrolled there; `C-e C-y` and `C-d C-u` do.
+- `zz` centres the view on the cursor (`cursor.center`).
 - `j k h l`, `gg` and `G` in menus. A menu no longer jumps to an item by those letters.
 - `Esc` in a dialog's field leaves the field, and closes the dialog the next time.
 - `{` and `}` go between the parts another plugin marks in its text, and the cursor follows a command that focuses one

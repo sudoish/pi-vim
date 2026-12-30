@@ -38,7 +38,7 @@ Linux; the author uses it on a Mac. Nobody has tried it on Windows yet: [say how
 | Where | Keys |
 | --- | --- |
 | **In a text** | `h j k l`, `w b e`, `0 ^ $`, `gg G`, `( )` by paragraph, `{ }` by message, counts such as `5j`. `Enter` opens the link or file under the cursor, `yy` copies the paragraph |
-| **Scrolling** | `C-d C-u` half a page, `C-f C-b` a page, `C-e C-y` a little |
+| **Scrolling** | `C-d C-u` half a page, `C-f C-b` a page, `C-e C-y` a little, `zz` centres the view on the cursor |
 | **Selecting** | `v` and `V`, or the mouse. `y` copies, `c` or `q` quotes it into your message, `o` swaps ends, `Esc` stops |
 | **Writing** | `i`, `a` or `A`; `Esc` or `C-[` goes back. `Esc` never stops the agent, `C-c` in normal mode does |
 | **Moving around** | `C-h C-j C-k C-l` between panes, the sidebar and your message; `g t` and `g T` for tabs |
