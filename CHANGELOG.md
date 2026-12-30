@@ -11,6 +11,7 @@
   (README, "For other plugins").
 - A plugin's pane can have its things selected whole with `j` and `k`, opened, folded and pressed, and bring its own keys
   (README, "For other plugins").
+- `gg` scrolls to the top of a conversation in the Mac app: only the cursor went there.
 - `q` in a pane without a message quotes into the session's, where only one is on screen.
 - New contexts for your own keys: `request`, `field` and `menu`.
 

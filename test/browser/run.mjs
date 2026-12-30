@@ -450,10 +450,39 @@ async function phone(engine) {
 	await browser.close();
 }
 
+/** WebKit without scroll anchoring (the Mac app's before 27): Pi lays a conversation out from its end, where 0 is. */
+async function fromItsEnd(engine) {
+	save({ enabled: true });
+	const { browser, page, app } = await world.open(engine, { viewport: { width: 1280, height: 420 } });
+	await page.addInitScript(() => {
+		const supports = CSS.supports.bind(CSS);
+		CSS.supports = (...asked) => !asked.join().includes("overflow-anchor") && supports(...asked);
+	});
+	await page.goto(app);
+	await page.locator("[data-message]").first().click();
+	await page.keyboard.insertText("Read from the end");
+	await page.keyboard.press("Enter");
+	await page.getByText("The last paragraph.").waitFor();
+	await page.locator("[data-transcript-scroller][data-reversed]").waitFor();
+	for (const key of ["Escape", "g", "g"]) await page.keyboard.press(key);
+	await page.waitForTimeout(500);
+	const left = await page.evaluate(() => {
+		const { scrollTop, scrollHeight, clientHeight } = document.querySelector("[data-transcript-scroller]");
+		return scrollTop + scrollHeight - clientHeight;
+	});
+	if (left > 2) {
+		failures++;
+		console.log(`  ✖ ${engine}, from its end: gg scrolls to the top\n    ${left} px below it`);
+	}
+	console.log(`${engine}, from its end: 1 check`);
+	await browser.close();
+}
+
 try {
 	for (const engine of engines) await run(engine, false);
 	if (engines.includes("chromium")) await run("chromium", true);
 	if (engines.includes("webkit")) await phone("webkit");
+	if (engines.includes("webkit")) await fromItsEnd("webkit");
 } finally {
 	await world.close();
 }

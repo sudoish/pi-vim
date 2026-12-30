@@ -176,7 +176,9 @@ export class TextCursor {
 		if (region === null) return;
 		this.#move(() => edgeChar(region, which === "first" ? "forward" : "backward"));
 		const scroller = scrollerOf(region);
-		scroller?.scrollTo({ top: which === "first" ? 0 : scroller.scrollHeight });
+		// By a distance, not to a place: a conversation may be laid out from its end, where 0 is the bottom.
+		if (scroller !== null)
+			scroller.scrollBy({ top: (which === "first" ? -1 : 1) * scroller.scrollHeight, behavior: "instant" });
 	}
 
 	/** Scrolls, the cursor going as far down the text as the text went up, as Vim's Ctrl+D does. */
