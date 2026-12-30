@@ -289,6 +289,16 @@ async function run(engine, pc) {
 		failures++;
 		console.log(`  ✖ ${name}: a pane key reaches the sidebar`);
 	}
+	// A session opened by the mouse stays in normal mode too, once its message is there to take the keyboard.
+	const { session: left } = await look(page);
+	await page.locator('[data-coding-item-of="session"] a[data-coding-row]:not([data-active])').first().click();
+	await check("a session opened by the mouse", ({ session }) => session !== left);
+	await page.locator("[data-message]").first().waitFor();
+	await page.waitForTimeout(1500);
+	await check("is in normal mode", ({ mode }) => mode === "normal");
+	await press("i");
+	await check("until asked to write", ({ mode }) => mode === "insert");
+	await press("Escape");
 	// Pi's own shortcut settings record any key, the plugin's too.
 	await pick("your settings", "settings");
 	await page.getByText("Keyboard shortcuts").first().click();

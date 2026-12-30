@@ -9,6 +9,8 @@ const AT = {
 	/** A pane's text: what Select all takes (a transcript, a document, a file, a diff), a Markdown file, a run's steps. */
 	text: "[data-selectable], [data-files-markdown], [data-transcript-steps]",
 	composer: "[data-message]",
+	/** The new session's screen: opened to write in. */
+	start: "[data-coding-start]",
 	suggestions: "[data-suggestions]",
 	terminal: "[data-terminal-input]",
 	rail: "[data-coding-sidebar]",
@@ -66,6 +68,9 @@ export function shown(element: Element | null | undefined): element is HTMLEleme
 export const isTyping = (element: Element | null): boolean => element?.closest(AT.typing) != null;
 export const isTerminal = (element: Element | null): boolean => element?.closest(AT.terminal) != null;
 export const isComposer = (element: Element | null): boolean => element?.closest(AT.composer) != null;
+/** The message field `element` is in, of a session that is there: not a new one's, which is opened to be written. */
+export const sessionComposer = (element: Element | null): Element | null =>
+	element?.closest(AT.start) == null ? (element?.closest(AT.composer) ?? null) : null;
 export const inRail = (element: Element | null): boolean => element?.closest(AT.rail) != null;
 export const suggesting = (): boolean => shown(document.querySelector(AT.suggestions));
 

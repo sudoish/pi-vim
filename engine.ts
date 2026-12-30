@@ -52,6 +52,7 @@ import {
 	requestAt,
 	scrollerIn,
 	scrollerOf,
+	sessionComposer,
 	sessionRows,
 	submitOf,
 	suggesting,
@@ -142,6 +143,18 @@ export function startVim({ menu, config }: VimHost): () => void {
 	let count: number | undefined;
 	let stayNormalUntil = 0;
 	let escapeFrom = 0;
+	/** The messages that had the keyboard before: a session shown gives it to its own, which stays in normal mode. */
+	const met = new WeakSet<Element>();
+	const meet = (composer: Element | null) => void (composer !== null && met.add(composer));
+	meet(sessionComposer(focused()));
+	/** Whether the person asks for the keyboard to go in a field just now. */
+	let asked = false;
+	const asking = (run: () => void) => {
+		stayNormalUntil = 0;
+		asked = true;
+		run();
+		asked = false;
+	};
 	/** What the field with the keyboard held when it got it. */
 	let entered = "";
 	let overlaid = false;
@@ -250,6 +263,8 @@ export function startVim({ menu, config }: VimHost): () => void {
 		leaving = true;
 		cursor.cancel();
 		const at = focused();
+		// The conversation went on while its message was written.
+		if (isComposer(at)) cursor.comeIntoView();
 		// Out of a dialog's or a request's field, onto it: the pane is behind, and Esc again goes there.
 		if (at instanceof HTMLElement && isTyping(at) && choices() !== null) focusControl(at);
 		else {
@@ -409,11 +424,9 @@ export function startVim({ menu, config }: VimHost): () => void {
 		return next !== undefined;
 	};
 	const toInsert = (): boolean => {
-		stayNormalUntil = 0;
 		const root = pane();
 		const composer = [...composers].find(([element]) => root?.contains(element))?.[1];
-		if (composer !== undefined) composer.focus();
-		else field()?.focus();
+		asking(() => (composer === undefined ? field()?.focus() : composer.focus()));
 		return isTyping(focused());
 	};
 	const openSession = (row: HTMLElement) => {
@@ -469,8 +482,7 @@ export function startVim({ menu, config }: VimHost): () => void {
 		if (found === undefined) return false;
 		if (here === undefined) enterPane(found[0]);
 		const composer = found[1];
-		stayNormalUntil = 0;
-		composer.focus();
+		asking(() => composer.focus());
 		const lines = text.split("\n").map((line) => `> ${line}`.trimEnd());
 		const written = focused()?.textContent?.trim() ?? "";
 		composer.insert(`${written === "" ? "" : "\n\n"}${lines.join("\n")}\n\n`);
@@ -826,6 +838,10 @@ export function startVim({ menu, config }: VimHost): () => void {
 			const at = focused();
 			landed = at instanceof HTMLElement ? at : undefined;
 			entered = heldBy(at);
+			const composer = sessionComposer(at);
+			// Taken as the session came, not asked for; it may take it once more as it puts its caret.
+			if (composer !== null && !met.has(composer) && !asked) stayNormalUntil = performance.now() + LAND_NORMAL_MS;
+			meet(composer);
 			const closed = overlaid && overlay() === undefined;
 			overlaid = overlay() !== undefined;
 			if (performance.now() < stayNormalUntil && (isComposer(at) || isTerminal(at))) toNormal();
@@ -838,8 +854,9 @@ export function startVim({ menu, config }: VimHost): () => void {
 	window.addEventListener("focusout", () => later(sync, 0), on);
 	window.addEventListener(
 		"pointerdown",
-		() => {
+		(event) => {
 			pointing = true;
+			if (event.target instanceof Element) meet(sessionComposer(event.target));
 			stayNormalUntil = 0;
 			setState({ links: IDLE.links });
 			endRun();

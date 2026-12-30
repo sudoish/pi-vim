@@ -13,6 +13,8 @@
   (README, "For other plugins").
 - `q` in a pane without a message quotes into the session's, where only one is on screen.
 - New contexts for your own keys: `request`, `field` and `menu`.
+- A session starts in normal mode however it was opened; a new session's screen is still opened to write in.
+- `Esc` in a message brings the cursor to what is in view, when the conversation went on meanwhile.
 
 ## [0.1.1]
 

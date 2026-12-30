@@ -207,6 +207,15 @@ export class TextCursor {
 		this.#head = at;
 	}
 
+	/** Lets go of a place scrolled out of view: the cursor shows on the last text in view instead. */
+	comeIntoView(): void {
+		const region = this.#region();
+		const box = this.#head?.node.isConnected ? boxOf(this.#head) : undefined;
+		if (region === null || box === undefined) return;
+		const view = (scrollerOf(region) ?? region).getBoundingClientRect();
+		if (box.bottom <= view.top || box.top >= view.bottom) this.#head = undefined;
+	}
+
 	/** The element under the cursor that a press would act on. */
 	pressable(): HTMLElement | undefined {
 		return (
