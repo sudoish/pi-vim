@@ -72,6 +72,9 @@ export const suggesting = (): boolean => shown(document.querySelector(AT.suggest
 /** Whether `element` is one Enter does nothing to by itself: a radio, a checkbox, a switch. */
 export const isPicked = (element: Element | null): boolean => element?.matches(AT.picked) === true;
 
+/** Whether the browser itself presses `element` at Enter or Space. */
+export const isPressable = (element: Element | null): boolean => element?.matches(AT.pressable) === true;
+
 export const heldBy = (element: Element | null): string =>
 	element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : "";
 

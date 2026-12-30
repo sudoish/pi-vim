@@ -271,6 +271,14 @@ async function run(engine, pc) {
 	await check("another leader", ({ keys }) => keys.includes("Command menu"));
 	await press("Escape");
 
+	// A key bound to nothing writes nothing where the caret was.
+	await page.locator("[data-message]").first().click();
+	await press("Escape");
+	const { draft: written } = await look(page);
+	await press("x", "Backspace", "s");
+	await page.waitForTimeout(200);
+	await check("a key bound to nothing", ({ mode, draft }) => mode === "normal" && draft === written);
+
 	// Who gets a key.
 	await press("i");
 	await check("typing", ({ mode, cursors }) => mode === "insert" && cursors === 0);

@@ -34,6 +34,7 @@ import {
 	isControl,
 	isOn,
 	isPicked,
+	isPressable,
 	isTerminal,
 	isTyping,
 	itemAt,
@@ -808,8 +809,23 @@ export function startVim({ menu, config }: VimHost): () => void {
 		run(match.action, match.label, n);
 	};
 
+	/**
+	 * A key nobody took, out of a field, does nothing: WebKit would write it where its caret last was, the message, and
+	 * give that the keyboard. Heard last, after the page's own handlers and Pi's, so what has a use for a key gets it.
+	 */
+	const unused = (event: KeyboardEvent) => {
+		if (event.defaultPrevented || !event.isTrusted || event.metaKey || event.ctrlKey) return;
+		const at = focused();
+		if (isTyping(at) || isTerminal(at) || contextsNow(at).length === 0) return;
+		const presses = event.key === "Enter" || event.key === " ";
+		if (presses && isPressable(at)) return;
+		if (presses || [...event.key].length === 1 || ["Backspace", "Delete", "Dead"].includes(event.key))
+			event.preventDefault();
+	};
+
 	const on = { capture: true, signal: stop.signal } as const;
 	window.addEventListener("keydown", pressed, on);
+	window.addEventListener("keydown", unused, { signal: stop.signal });
 	window.addEventListener(
 		"keyup",
 		(event) => {
