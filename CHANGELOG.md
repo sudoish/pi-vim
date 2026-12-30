@@ -6,7 +6,9 @@
   `G` move between its choices, `Space` picks, `Enter` sends or presses, `i` writes in its field.
 - The same keys move between the controls of a dialog. `j` and `k` scrolled there; `C-e C-y` and `C-d C-u` do.
 - `j k h l`, `gg` and `G` in menus. A menu no longer jumps to an item by those letters.
+- A key bound to nothing does nothing in normal mode: WebKit wrote it in the message, and that was insert mode.
 - `Esc` in a dialog's field leaves the field, and closes the dialog the next time.
+- The second key of Pi's two-step keys (`Cmd+; w`) is Pi's in normal mode too: `w` moved the cursor.
 - `{` and `}` go between the parts another plugin marks in its text, and the cursor follows a command that focuses one
   (README, "For other plugins").
 - A plugin's pane can have its things selected whole with `j` and `k`, opened, folded and pressed, and bring its own keys

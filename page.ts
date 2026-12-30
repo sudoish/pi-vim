@@ -18,6 +18,8 @@ const AT = {
 	treeItem: "[data-files-rows] [data-files-entry]",
 	/** Where Pi records a key for its own shortcuts: every press is the new key. */
 	recorder: '[data-key-field], [data-keys-search="keys"]',
+	/** Pi's hint while a two-step key (Cmd+; then w) waits for its second press. */
+	keyPending: "[data-key-pending]",
 	overlay: '[data-command-scope="overlay"]',
 	/** Fields of a dialog that use Esc themselves: always, or once there is something in them to take back. */
 	renames: "[data-things-rename], [data-things-row-rename]",
@@ -69,8 +71,14 @@ export const isComposer = (element: Element | null): boolean => element?.closest
 export const inRail = (element: Element | null): boolean => element?.closest(AT.rail) != null;
 export const suggesting = (): boolean => shown(document.querySelector(AT.suggestions));
 
+/** Whether Pi waits for the second press of a two-step key, which is then Pi's whatever it is. */
+export const keyPending = (): boolean => document.querySelector(AT.keyPending) !== null;
+
 /** Whether `element` is one Enter does nothing to by itself: a radio, a checkbox, a switch. */
 export const isPicked = (element: Element | null): boolean => element?.matches(AT.picked) === true;
+
+/** Whether the browser itself presses `element` at Enter or Space. */
+export const isPressable = (element: Element | null): boolean => element?.matches(AT.pressable) === true;
 
 export const heldBy = (element: Element | null): string =>
 	element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : "";
